@@ -28,3 +28,18 @@ For directories and files, ask for the trait `FileSystem`:
 - tvOS 27
 - watchOS 27
 - visionOS 27
+
+## Interface
+
+### ISO_21320_1
+
+- `ISO.21320.1` (enum)
+- `ISO.21320.1.Archive` (struct)
+- `ISO.21320.1.Archive.Directory` (struct)
+- `ISO.21320.1.Archive.Directory.Entry` (struct)
+- `ISO.21320.1.Archive.Directory.Error` (enum)
+- `ISO.21320.1.Archive.Error` (enum)
+- `ISO.21320.1.Compression` (enum)
+- `ISO.21320.1.Compression.Method` (enum)
+- `ISO.21320.1.Compression.Setting` (enum)
+- `ISO.21320.1.Name` (struct)
