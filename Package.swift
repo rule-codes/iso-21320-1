@@ -25,10 +25,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/iso", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-21320", branch: "main"),
         .package(
-            url: "https://github.com/rule-codes/standard-library-extensions",
-            branch: "main"
-        ),
-        .package(
             url: "https://github.com/rule-codes/byte",
             branch: "main"
         ),
@@ -53,10 +49,6 @@ let package = Package(
             dependencies: [
                 .product(name: "ISO", package: "iso"),
                 .product(name: "ISO 21320", package: "iso-21320"),
-                .product(
-                    name: "Standard Library Extensions",
-                    package: "standard-library-extensions"
-                ),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Binary", package: "binary"),
                 .product(name: "Cardinal", package: "cardinal"),
