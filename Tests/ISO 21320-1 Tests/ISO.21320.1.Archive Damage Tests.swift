@@ -251,4 +251,69 @@ struct `ISO.21320.1.Archive Damage Tests` {
         #expect(kinds.map { ISO.`21320`.`1`.Mode(kind: $0, permissions: 0).kind } == kinds)
         #expect(ISO.`21320`.`1`.Mode(rawValue: 0o644).kind == nil)
     }
+
+    private static func record(
+        _ name: String,
+        _ data: [UInt8],
+        method: UInt16 = 0,
+        fields: [ISO.`21320`.`1`.Field] = [],
+        attributes: UInt32 = 0
+    ) throws -> Archive.Record {
+        var archive = Archive()
+        try archive.add(path: "x", content: "x", compression: .disabled)
+        let checksum = try #require(Archive.Directory(archive.finalize().map(Byte.init(bitPattern:))).entries.first).checksum
+        return Archive.Record(
+            made: 0x031E,
+            flags: 0,
+            method: method,
+            time: 0,
+            date: 0x0021,
+            checksum: checksum,
+            compressed: data.count,
+            size: 1,
+            offset: 0,
+            hints: 0,
+            attributes: attributes,
+            name: name.utf8.map(Byte.init(bitPattern:)),
+            comment: [],
+            modified: nil,
+            fields: fields
+        )
+    }
+
+    @Test
+    func `a deflate stream without its last block is refused when everything else is right`() async throws {
+        let data: [UInt8] = [0, 1, 0, 0xFE, 0xFF, 0x78]
+        let record = try Self.record("a", data, method: 8)
+        var output: [UInt8] = []
+        record.writeLocal(fields: [], to: &output)
+        output += data
+        let start = output.count
+        record.writeCentral(to: &output)
+        Archive.End(count: 1, size: output.count - start, offset: start).write(comment: [], to: &output)
+
+        try await Self.check(output.map(Byte.init(bitPattern:)), fails: .deflate(.unexpectedEndOfInput))
+    }
+
+    @Test
+    func `a copied entry keeps the fields of its local header and states 64-bit sizes once`() throws {
+        let own = ISO.`21320`.`1`.Field(identifier: 0x7777, bytes: [1, 2, 3].map(Byte.init(bitPattern:)))
+        var record = try Self.record("a", [0x78])
+        record.flags = Archive.Record.deferred
+        var output: [UInt8] = []
+        record.writeLocal(fields: [own], to: &output)
+        output.append(0x78)
+        let start = output.count
+        record.writeCentral(to: &output)
+        Archive.End(count: 1, size: output.count - start, offset: start).write(comment: [], to: &output)
+        let bytes = output.map(Byte.init(bitPattern:))
+        let directory = try Archive.Directory(bytes)
+        var archive = Archive()
+        try archive.copy(directory.entries[0], from: directory)
+        let copied = archive.finalize().map(Byte.init(bitPattern:))
+        let length: UInt16 = try #require(Archive.Directory.integer(in: copied, at: 28))
+
+        #expect(length == 7)
+        #expect(try Archive.Directory(copied).read(Archive.Directory(copied).entries[0]).map(\.underlying) == [0x78])
+    }
 }
