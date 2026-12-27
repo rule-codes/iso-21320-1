@@ -4,7 +4,7 @@
 
     extension ISO.`21320`.`1`.Archive.Disk {
 
-        public enum Error: Swift.Error, Sendable {
+        public enum Error: Swift.Error {
 
             case open(Kernel.File.Open.Error)
 
@@ -15,4 +15,6 @@
             case read(Kernel.IO.Read.Error)
         }
     }
+
+    extension ISO.`21320`.`1`.Archive.Disk.Error: Swift.Equatable {}
 #endif

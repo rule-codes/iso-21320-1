@@ -26,6 +26,8 @@
         }
     }
 
+    extension ISO.`21320`.`1`.Archive.Packing.Error: Swift.Equatable where Destination: Swift.Equatable {}
+
     extension ISO.`21320`.`1`.Archive.Packing.Error {
         init(_ interruption: ISO.`21320`.`1`.Archive.Interruption<Never, Destination>) {
             switch interruption {

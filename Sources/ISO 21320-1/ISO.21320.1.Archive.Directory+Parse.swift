@@ -152,8 +152,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
         in bytes: ArraySlice<Byte>,
         at offset: Int
     ) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> Integer {
-        guard let value: Integer = integer(in: bytes, at: offset) else { throw .truncated }
-        return value
+        try field(in: bytes.span, at: offset)
     }
 
     static func field<Integer: FixedWidthInteger>(

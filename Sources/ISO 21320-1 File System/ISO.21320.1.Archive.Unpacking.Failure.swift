@@ -11,4 +11,6 @@
             public let reason: ISO.`21320`.`1`.Archive.Unpacking.Error<Fault>
         }
     }
+
+    extension ISO.`21320`.`1`.Archive.Unpacking.Failure: Swift.Equatable where Fault: Swift.Equatable {}
 #endif

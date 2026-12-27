@@ -15,4 +15,7 @@
             }
         }
     }
+
+    extension ISO.`21320`.`1`.Archive.Packing.Options: Swift.Equatable {}
+    extension ISO.`21320`.`1`.Archive.Packing.Options: Swift.Hashable {}
 #endif
