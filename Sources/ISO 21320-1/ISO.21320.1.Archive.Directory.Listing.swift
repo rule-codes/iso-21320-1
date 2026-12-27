@@ -26,11 +26,11 @@ extension ISO.`21320`.`1`.Archive.Directory.Listing {
 
     private enum Step { case short, long, wide, records }
 
-    static let piece = 65_536
+    static var piece: Int { 65_536 }
 
     // SOURCE: PKWARE APPNOTE 4.3.14 to 4.3.16: 56, 20 and 22 bytes, and a comment of at most 65,535.
-    static let short = 98
-    static let long = 65_577
+    static var short: Int { 98 }
+    static var long: Int { 65_577 }
 
     private var file: Range<Int> { Directory.whole(count) }
 

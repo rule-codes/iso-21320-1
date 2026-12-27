@@ -6,9 +6,9 @@ extension ISO.`21320`.`1`.Archive.Directory {
 }
 
 extension ISO.`21320`.`1`.Archive.Directory.Length {
-    static let end = 22
-    static let central = 46
-    static let local = 30
-    static let wide = 56
-    static let locator = 20
+    static var end: Int { 22 }
+    static var central: Int { 46 }
+    static var local: Int { 30 }
+    static var wide: Int { 56 }
+    static var locator: Int { 20 }
 }

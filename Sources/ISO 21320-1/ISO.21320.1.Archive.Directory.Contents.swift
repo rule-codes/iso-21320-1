@@ -21,8 +21,8 @@ extension ISO.`21320`.`1`.Archive.Directory {
 
 extension ISO.`21320`.`1`.Archive.Directory.Contents {
 
-    static let deflated = 4096
-    static let stored = 65_536
+    static var deflated: Int { 4096 }
+    static var stored: Int { 65_536 }
 
     var wanted: Range<Int>? {
         guard !rest.isEmpty, decompressor?.isFinished != true else { return nil }
