@@ -1,0 +1,200 @@
+archive	libzip	libzip checking consistency	this package	reason for a difference
+aaaaaaaa-stored.zip	reads 1	reads 1	reads 1	
+bigzero-zip.zip	reads 1	reads 1	reads 1	
+bogus.zip	refuses	refuses	unterminated	
+broken.zip	refuses	refuses	encrypted	
+changing-size-muchl.zip	reads 3	reads 3	reads 3	
+changing-size-muchlo.zip	reads 3	reads 3	reads 3	
+changing-size-muchlonger.zip	reads 3	reads 3	reads 3	
+changing-size.zip	reads 2	reads 2	reads 2	
+cm-default-aes256-noentropy.zip	refuses	refuses	encrypted	
+cm-default.zip	reads 4	reads 4	reads 4	
+deflated-data-error.zip	refuses	refuses	deflate	
+descriptor-signature.zip	reads 2	reads 2	reads 2	
+descriptor-zip64-nosig.zip	reads 1	reads 1	reads 1	
+descriptor-zip64.zip	reads 1	reads 1	reads 1	
+descriptor.zip	reads 1	reads 1	reads 1	
+empty-badmac-aes256.zip	refuses	refuses	encrypted	
+empty-pkware.zip	refuses	refuses	encrypted	
+encrypt-1234.zip	refuses	refuses	encrypted	
+encrypt-aes128-noentropy.zip	refuses	refuses	encrypted	
+encrypt-aes128.zip	refuses	refuses	encrypted	
+encrypt-aes192-noentropy.zip	refuses	refuses	encrypted	
+encrypt-aes192.zip	refuses	refuses	encrypted	
+encrypt-aes256-deflate-noentropy.zip	refuses	refuses	encrypted	
+encrypt-aes256-noentropy.zip	refuses	refuses	encrypted	
+encrypt-aes256.zip	refuses	refuses	encrypted	
+encrypt-none.zip	reads 2	reads 2	reads 2	
+encrypt-pkware-noentropy-2.zip	refuses	refuses	encrypted	
+encrypt-pkware-noentropy.zip	refuses	refuses	encrypted	
+encrypt.zip	refuses	refuses	encrypted	
+encrypt_plus_extra-2.zip	refuses	refuses	encrypted	
+encrypt_plus_extra.zip	refuses	refuses	encrypted	
+encrypt_plus_extra_modified_c.zip	refuses	refuses	encrypted	
+encrypt_plus_extra_modified_l.zip	refuses	refuses	encrypted	
+extra_field_align_1-0.zip	reads 1	reads 1	reads 1	
+extra_field_align_1-ef_00.zip	reads 1	reads 1	reads 1	
+extra_field_align_1-ef_ff.zip	refuses	refuses	reads 1	fewer bytes than a field header follow the last extra field: they carry no field and are passed over
+extra_field_align_1-ff.zip	refuses	refuses	reads 1	fewer bytes than a field header follow the last extra field: they carry no field and are passed over
+extra_field_align_2-0.zip	reads 1	reads 1	reads 1	
+extra_field_align_2-ef_00.zip	reads 1	reads 1	reads 1	
+extra_field_align_2-ef_ff.zip	refuses	refuses	reads 1	fewer bytes than a field header follow the last extra field: they carry no field and are passed over
+extra_field_align_2-ff.zip	refuses	refuses	reads 1	fewer bytes than a field header follow the last extra field: they carry no field and are passed over
+extra_field_align_3-0.zip	reads 1	reads 1	reads 1	
+extra_field_align_3-ef_00.zip	reads 1	reads 1	reads 1	
+extra_field_align_3-ef_ff.zip	refuses	refuses	reads 1	fewer bytes than a field header follow the last extra field: they carry no field and are passed over
+extra_field_align_3-ff.zip	refuses	refuses	reads 1	fewer bytes than a field header follow the last extra field: they carry no field and are passed over
+extra_field_align_4-ff.zip	reads 1	reads 1	reads 1	
+filename_duplicate.zip	reads 2	refuses	reads 2	
+filename_duplicate_empty.zip	reads 2	refuses	reads 2	
+filename_empty.zip	reads 1	reads 1	reads 1	
+fileorder.zip	reads 2	reads 2	reads 2	
+firstsecond-split-deflated.zip	reads 2	reads 2	reads 2	
+firstsecond-split-stored.zip	reads 2	reads 2	reads 2	
+firstsecond.zip	reads 2	reads 2	reads 2	
+foo-stored.zip	reads 1	reads 1	reads 1	
+gap-add.zip	refuses	refuses	checksum	
+gap-delete.zip	refuses	refuses	checksum	
+gap-replace.zip	refuses	refuses	checksum	
+gap.zip	refuses	refuses	checksum	
+hmac-error.zip	refuses	refuses	encrypted	
+incons-aes-ae2-data-longer.zip	refuses	refuses	encrypted	
+incons-aes-ae2-data-shorter.zip	refuses	refuses	encrypted	
+incons-archive-comment-longer.zip	reads 1	refuses	truncated	the end record states a comment longer than what is left of the file: a cut archive is refused
+incons-archive-comment-shorter.zip	reads 1	refuses	reads 1	
+incons-cdoffset.zip	refuses	refuses	truncated	
+incons-cdsize-large.zip	refuses	refuses	truncated	
+incons-cdsize-small.zip	refuses	refuses	truncated	
+incons-central-compression-method.zip	refuses	refuses	contradiction	
+incons-central-compsize-larger-toolarge.zip	refuses	refuses	contradiction	
+incons-central-compsize-larger.zip	refuses	refuses	contradiction	
+incons-central-compsize-smaller.zip	refuses	refuses	contradiction	
+incons-central-crc.zip	refuses	refuses	contradiction	
+incons-central-date.zip	reads 1	refuses	contradiction	the local header is always checked against the central record, which libzip does only when asked
+incons-central-file-comment-longer.zip	refuses	refuses	truncated	
+incons-central-file-comment-shorter.zip	refuses	refuses	surplus	
+incons-central-file-comment-utf8-ascii.zip	reads 1	reads 1	reads 1	
+incons-central-magic-bad.zip	refuses	refuses	signature	
+incons-central-magic-bad2.zip	refuses	refuses	signature	
+incons-central-size-larger.zip	refuses	refuses	contradiction	
+incons-data.zip	refuses	refuses	checksum	
+incons-descriptor-overlap.zip	refuses	refuses	deflate	
+incons-ef-central-size-wrong.zip	refuses	refuses	extra	
+incons-ef-local-dupe-utf8comment.zip	reads 1	reads 1	reads 1	
+incons-ef-local-dupe-utf8name.zip	reads 1	refuses	reads 1	
+incons-ef-local-dupe-zip64-v1.zip	reads 1	refuses	contradiction	the local header is always checked against the central record, which libzip does only when asked
+incons-ef-local-dupe-zip64-v2.zip	reads 1	reads 1	reads 1	
+incons-ef-local-id-size.zip	reads 1	refuses	extra	the local extra fields are always read, and a cut one is refused
+incons-ef-local-id.zip	reads 1	reads 1	reads 1	
+incons-ef-local-size.zip	refuses	refuses	extra	
+incons-ef-local-utf8name-ascii.zip	reads 1	refuses	reads 1	
+incons-entry-overlaps-cd.zip	refuses	refuses	checksum	
+incons-eocd-magic-bad.zip	refuses	refuses	unterminated	
+incons-eocd64-gap.zip	reads 1	refuses	reads 1	
+incons-eocd64.zip	refuses	refuses	surplus	
+incons-file-count-high.zip	refuses	refuses	truncated	
+incons-file-count-low.zip	refuses	refuses	surplus	
+incons-file-count-overflow.zip	refuses	refuses	reads 1	the end record defers no number, so its numbers stand and the ZIP64 end record is not read, which libzip reads whenever it is there
+incons-filename-nul-byte.zip	reads 1	refuses	reads 1	
+incons-gap-before-cd.zip	reads 1	refuses	reads 1	
+incons-gap-before-eocd-after-eocd64loc.zip	reads 1	refuses	reads 1	
+incons-gap-before-eocd.zip	reads 1	refuses	reads 1	
+incons-gap-before-eocd64.zip	reads 1	refuses	reads 1	
+incons-gap-before-eocd64loc.zip	reads 1	refuses	reads 1	
+incons-gap-before-local.zip	reads 2	refuses	reads 2	
+incons-gap-entries.zip	reads 2	refuses	reads 2	
+incons-gap-start.zip	reads 2	reads 2	reads 2	
+incons-local-compression-method.zip	reads 1	refuses	contradiction	the local header is always checked against the central record, which libzip does only when asked
+incons-local-compsize-larger.zip	reads 1	refuses	contradiction	the local header is always checked against the central record, which libzip does only when asked
+incons-local-compsize-smaller.zip	reads 1	refuses	contradiction	the local header is always checked against the central record, which libzip does only when asked
+incons-local-crc.zip	reads 1	refuses	contradiction	the local header is always checked against the central record, which libzip does only when asked
+incons-local-filename-long.zip	refuses	refuses	truncated	
+incons-local-filename-missing.zip	reads 1	refuses	contradiction	the local header is always checked against the central record, which libzip does only when asked
+incons-local-filename-short.zip	refuses	refuses	contradiction	
+incons-local-filename.zip	reads 1	refuses	contradiction	the local header is always checked against the central record, which libzip does only when asked
+incons-local-magic-bad.zip	refuses	refuses	signature	
+incons-local-size-larger.zip	reads 1	refuses	contradiction	the local header is always checked against the central record, which libzip does only when asked
+incons-nonzero-disk.zip	reads 1	refuses	reads 1	
+incons-overlap-shared-data.zip	refuses	refuses	checksum	
+incons-overlap.zip	refuses	refuses	checksum	
+incons-stored-data-shorter.zip	refuses	refuses	size	
+incons-stored-size.zip	refuses	refuses	size	
+incons-streamed-2.zip	reads 1	refuses	reads 1	
+incons-streamed.zip	reads 1	refuses	reads 1	
+incons-trailing-garbage.zip	reads 1	refuses	contradiction	the local header is always checked against the central record, which libzip does only when asked
+incons-utf8-name-surrogate.zip	refuses	refuses	name	
+incons-utf8-nul-in-name.zip	reads 1	refuses	reads 1	
+incons-zip64-checkcons-overflow.zip	refuses	refuses	truncated	
+junk-at-end.zip	reads 3	refuses	reads 3	
+junk-at-start.zip	refuses	refuses	signature	
+locator-collision.zip	reads 1	reads 1	reads 1	
+lzma-no-eos.zip	reads 1	reads 1	compression	only stored and deflated entries are read
+manyfiles-zip.zip	reads 7	reads 7	reads 7	
+mtime-default.zip	reads 1	reads 1	reads 1	
+mtime-dstpoint-deflated.zip	reads 1	reads 1	reads 1	
+mtime-dstpoint.zip	reads 1	reads 1	reads 1	
+mtime-post-dstpoint-deflated.zip	reads 1	reads 1	reads 1	
+mtime-post-dstpoint.zip	reads 1	reads 1	reads 1	
+mtime-pre-dstpoint-deflated.zip	reads 1	reads 1	reads 1	
+mtime-pre-dstpoint.zip	reads 1	reads 1	reads 1	
+multidisk.zip	refuses	refuses	disks	
+rename_ok.zip	reads 4	reads 4	reads 4	
+stored-crc-error.zip	refuses	refuses	checksum	
+stored-no-eos.zip	reads 1	reads 1	reads 1	
+streamed-zip64.zip	reads 1	refuses	reads 1	
+streamed.zip	reads 1	reads 1	reads 1	
+test-cp437-comment-utf-8.zip	reads 16	reads 16	name	a name is read as UTF-8: code page 437 is not read
+test-cp437-fc-utf-8-filename.zip	reads 1	reads 1	reads 1	
+test-cp437-fc.zip	reads 1	reads 1	reads 1	
+test-cp437.zip	reads 16	reads 16	name	a name is read as UTF-8: code page 437 is not read
+test-utf8-unmarked.zip	reads 1	reads 1	reads 1	
+test-utf8.zip	reads 1	reads 1	reads 1	
+test.zip	reads 3	reads 3	reads 3	
+test2.zip	reads 1	reads 1	reads 1	
+test_open_multiple.zip	reads 1	reads 1	reads 1	
+testbuffer.zip	reads 1	reads 1	reads 1	
+testbuffer_reopen.zip	reads 2	reads 2	reads 2	
+testbzip2.zip	reads 1	reads 1	compression	only stored and deflated entries are read
+testbzip2broken.zip	refuses	refuses	compression	
+testchanged.zip	reads 4	reads 4	reads 4	
+testchangedlocal.zip	reads 4	reads 4	reads 4	
+testcomment.zip	reads 4	reads 4	reads 4	
+testcomment13.zip	reads 2	reads 2	reads 2	
+testcommentremoved.zip	reads 4	reads 4	reads 4	
+testdeflated.zip	reads 1	reads 1	reads 1	
+testdeflated2.zip	reads 2	reads 2	reads 2	
+testdir.zip	reads 2	reads 2	reads 2	
+testempty.zip	reads 0	reads 0	reads 0	
+testextrabytes.zip	reads 1	refuses	reads 1	
+testfile-UTF8.zip	reads 1	reads 1	reads 1	
+testfile-cp437.zip	reads 1	reads 1	name	a name is read as UTF-8: code page 437 is not read
+testfile-ef.zip	reads 1	reads 1	reads 1	
+testfile-long-comment.zip	reads 1	reads 1	reads 1	
+testfile-lzma.zip	reads 1	reads 1	compression	only stored and deflated entries are read
+testfile-plus-extra.zip	reads 1	reads 1	reads 1	
+testfile-stored-dos.zip	reads 1	reads 1	reads 1	
+testfile-torrentzip-added.zip	reads 2	reads 2	reads 2	
+testfile-torrentzip-modified.zip	reads 1	reads 1	reads 1	
+testfile-torrentzip-replaced.zip	reads 1	reads 1	reads 1	
+testfile-torrentzip.zip	reads 1	reads 1	reads 1	
+testfile-truncated.zip	refuses	refuses	unterminated	
+testfile-xz.zip	reads 1	reads 1	compression	only stored and deflated entries are read
+testfile-zstd.zip	reads 1	reads 1	compression	only stored and deflated entries are read
+testfile.zip	reads 1	reads 1	reads 1	
+testfile0.zip	reads 1	reads 1	reads 1	
+testfile1980.zip	reads 1	reads 1	reads 1	
+testfile2014.zip	reads 1	reads 1	reads 1	
+testfile2107.zip	reads 1	reads 1	reads 1	
+teststdin.zip	reads 1	reads 1	reads 1	
+teststored.zip	reads 1	reads 1	reads 1	
+trailing-data-aes256.zip	refuses	refuses	encrypted	
+trailing-data-badmac-aes256.zip	refuses	refuses	encrypted	
+utf-8-standardization-input.zip	reads 1	reads 1	name	a name is read as UTF-8: code page 437 is not read
+utf-8-standardization-output.zip	reads 1	reads 1	reads 1	
+zip-in-archive-comment.zip	reads 1	reads 1	signature	the last end record whose comment reaches the end of the file is taken, here one inside the comment; the writer refuses a comment that holds one
+zip64-3mf.zip	reads 1	reads 1	reads 1	
+zip64-in-archive-comment.zip	reads 1	reads 1	signature	the last end record whose comment reaches the end of the file is taken, here one inside the comment; the writer refuses a comment that holds one
+zip64-local-both-sizes.zip	refuses	refuses	deflate	
+zip64.zip	reads 1	reads 1	reads 1	
+zipcmp_zip_dir.zip	reads 3	reads 3	reads 3	
+incons-ae2-nonzero-crc.zip	refuses	refuses	encrypted	

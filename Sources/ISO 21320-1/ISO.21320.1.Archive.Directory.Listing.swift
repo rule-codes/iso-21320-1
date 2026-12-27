@@ -10,6 +10,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
         private(set) var end = ISO.`21320`.`1`.Archive.End(count: 0, size: 0, offset: 0)
         private var step: Step
         private var records = 0..<0
+        private var stated: Stated?
         private var rest: [Byte] = []
 
         init(count: Int) {
@@ -71,13 +72,15 @@ extension ISO.`21320`.`1`.Archive.Directory.Listing {
                     count: Int(count),
                     size: try Directory.position(size),
                     offset: try Directory.position(offset)
-                )
+                ),
+                before: self.count - tail.count + position
             )
         }
         let disks: UInt32 = try Directory.field(in: locator, at: 16)
         guard disks <= 1 else { throw .disks }
         let start = try Directory.position(try Directory.field(in: locator, at: 8) as UInt64)
         wanted = try Directory.range(at: start, count: Directory.Length.wide, in: file)
+        stated = Stated(count: count, size: size, offset: offset, position: start)
         step = .wide
     }
 
@@ -87,17 +90,25 @@ extension ISO.`21320`.`1`.Archive.Directory.Listing {
         guard found == Directory.signature.wide else {
             throw .signature(expected: Directory.signature.wide, found: found)
         }
-        try open(
-            ISO.`21320`.`1`.Archive.End(
-                count: try Directory.position(try Directory.field(in: record, at: 32) as UInt64),
-                size: try Directory.position(try Directory.field(in: record, at: 40) as UInt64),
-                offset: try Directory.position(try Directory.field(in: record, at: 48) as UInt64)
-            )
+        let end = ISO.`21320`.`1`.Archive.End(
+            count: try Directory.position(try Directory.field(in: record, at: 32) as UInt64),
+            size: try Directory.position(try Directory.field(in: record, at: 40) as UInt64),
+            offset: try Directory.position(try Directory.field(in: record, at: 48) as UInt64)
         )
+        try open(end, before: stated?.position ?? count)
+        if let stated {
+            guard stated.count == .max || Int(stated.count) == end.count,
+                stated.size == .max || Int(exactly: stated.size) == end.size,
+                stated.offset == .max || Int(exactly: stated.offset) == end.offset
+            else { throw .disagreement }
+        }
     }
 
-    private mutating func open(_ end: ISO.`21320`.`1`.Archive.End) throws(ISO.`21320`.`1`.Archive.Directory.Error) {
-        records = try Directory.range(at: end.offset, count: end.size, in: file)
+    private mutating func open(
+        _ end: ISO.`21320`.`1`.Archive.End,
+        before limit: Int
+    ) throws(ISO.`21320`.`1`.Archive.Directory.Error) {
+        records = try Directory.range(at: end.offset, count: end.size, in: Directory.whole(limit))
         self.end = end
         step = .records
         try want()
@@ -105,6 +116,7 @@ extension ISO.`21320`.`1`.Archive.Directory.Listing {
 
     private mutating func want() throws(ISO.`21320`.`1`.Archive.Directory.Error) {
         guard entries.count < end.count else {
+            guard records.isEmpty, rest.isEmpty else { throw .surplus }
             wanted = nil
             return
         }

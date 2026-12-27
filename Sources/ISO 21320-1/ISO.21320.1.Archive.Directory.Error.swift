@@ -15,6 +15,10 @@ extension ISO.`21320`.`1`.Archive.Directory {
 
         case disks
 
+        case surplus
+
+        case disagreement
+
         case name([Byte])
 
         case extra(path: ISO.`21320`.`1`.Name)
