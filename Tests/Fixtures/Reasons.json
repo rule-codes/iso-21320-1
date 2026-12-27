@@ -1,0 +1,149 @@
+[
+  {
+    "place": "Sources/ISO 21320-1 File System/ISO.21320.1.Archive.Disk.Handle.swift ISO.`21320`.`1`.Archive.Disk.Handle.read unrun",
+    "digest": "4eb6185cfe8b95a4",
+    "claim": "unreachable",
+    "reason": "Handle is made in one place, Source.init(contentsOf:), and read(at:) is called from the closure written there alone. Source.bytes(in:) hands that closure positions of a range that Directory.range(at:count:in:) or Directory.whole(_:) cut out of 0..<count, where count is the size File.System.Stat gave for the same path. So a position is never negative and never past the end, and it is asked for only where that size is above 0, which holds for no pipe or socket. The call throws, so the error has to be handed on.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1 File System/ISO.21320.1.Archive.Packing.Item.swift ISO.`21320`.`1`.Archive.Packing.Item.all unrun",
+    "digest": "c31a55bf47332701",
+    "claim": "unreachable",
+    "reason": "The stretch runs only for a root without a last component. The guard around it, info.type == .directory, sends every folder past it, and a path without a last component is the root folder. lastComponent is optional, so the code cannot be written without the branch.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1 File System/ISO.21320.1.Archive.Packing.Item.swift ISO.`21320`.`1`.Archive.Packing.Item.all unrun",
+    "digest": "557cb384e50e843a",
+    "claim": "unreachable",
+    "reason": "entries comes from the walk two statements above, of File.Directory(root) itself, so the path of each entry starts with root and route(from: root) finds the rest. A name that is no text has no validPath, and the same walk is called with onUndecodable: .stopAndThrow, so it has already thrown .listing. Both properties are optional, so the code cannot be written without the branch.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1 File System/ISO.21320.1.Archive.Unpacking.Plan.swift ISO.`21320`.`1`.Archive.Unpacking.Plan.path unrun",
+    "digest": "8a532215b6fdba4e",
+    "claim": "unreachable",
+    "reason": "path(_:of:) is given only components of Unpacking.Item. Item.init splits the name at each slash, drops empty parts and \".\", and throws .name for \"..\", for a backslash and for a zero byte. A step made of one such part is relative and does not go up, so it stays contained. appending(contained:) throws, so the error has to be handed on.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1 File System/ISO.21320.1.Archive.Unpacking.Plan.swift ISO.`21320`.`1`.Archive.Unpacking.Plan.link unrun",
+    "digest": "ce39ecae45b963a8",
+    "claim": "unreachable",
+    "reason": "The guard one line above, info?.type == .symbolicLink, has just read this path as a symbolic link with links: .unfollowed. The target can fail to be read only if another process takes the link away between these two calls, and no argument of this package decides that. The call throws, so the error has to be handed on.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1 File System/ISO.21320.1.Archive.Writer+Tree.swift ISO.`21320`.`1`.Archive.Writer.add call",
+    "digest": "fd5a056bde6e78e0",
+    "claim": "unnoticeable",
+    "reason": "reader is a Packing.Contents, and its close() is written in ISO.21320.1.Archive.Packing.Contents.swift with an empty body. The file is closed when reader ends, with the call or without it.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1 File System/ISO.21320.1.Archive.Source+Unpack.swift unpack unseen",
+    "digest": "664477fabb7740e0-4ed45f64b114a17d",
+    "claim": "safe",
+    "reason": "random(in:) stops only for a range without a value, and the range is written in the call itself, from .min to .max of UInt64.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1 File System/ISO.21320.1.Archive.Unpacking.Item.swift ancestors precondition",
+    "digest": "604ef56bcf405d38-42325adcffef575d",
+    "claim": "safe",
+    "reason": "prefix stops only for a negative count. The counts are components.indices.dropFirst(), written in the same expression, and the indices of an Array start at 0.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1/ISO.21320.1.Archive.Directory+Parse.swift ends precondition",
+    "digest": "7b89fe32b69b74b1-2d8a51cac649a267",
+    "claim": "safe",
+    "reason": "dropFirst stops only for a negative count. position is an element of candidates, a filter of positions, which is cut out of tail.indices at the top of this function, and the indices of an Array start at 0.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1/ISO.21320.1.Archive.Directory+Parse.swift whole range",
+    "digest": "381265864d18b8f0-6b4cc6b5dc59be97",
+    "claim": "safe",
+    "reason": "The range stops only where its end is below 0, and max(0, count) in the same expression is 0 or more.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1/ISO.21320.1.Archive.Directory+Parse.swift integer index",
+    "digest": "91c6db6eff779c9d-6b4cc6b5dc59be97",
+    "claim": "safe",
+    "reason": "The call stops only for a negative count, and the guard offset >= 0 one line above returns nil for it. A count past the end gives an empty span.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1/ISO.21320.1.Archive.Directory+Parse.swift integer unseen",
+    "digest": "4a295d7cdc5c3e9f-6b4cc6b5dc59be97",
+    "claim": "safe",
+    "reason": "The call stops only for a negative count, and MemoryLayout<Integer>.size, written in the call, is the size of an integer type, so it is above 0. A count over the length gives the whole span.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1/ISO.21320.1.Archive.Directory+Parse.swift integer index",
+    "digest": "b178d2e377652696-6b4cc6b5dc59be97",
+    "claim": "safe",
+    "reason": "index is an element of field.indices, the sequence this for loop runs over, and field is a let.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1/ISO.21320.1.Archive.Directory.Listing.swift takeTail precondition",
+    "digest": "ddbbd8f95962d466-ee00876dc45fce1b",
+    "claim": "safe",
+    "reason": "dropFirst stops only for a negative count. position is ends.last of Directory.ends(in: tail), whose two results are elements of tail.indices, and the indices of an Array start at 0.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1/ISO.21320.1.Archive.Directory.Listing.swift takeTail precondition",
+    "digest": "9da807849996887b-ee00876dc45fce1b",
+    "claim": "safe",
+    "reason": "prefix stops only for a negative count. position is ends.last of Directory.ends(in: tail), whose two results are elements of tail.indices, and the indices of an Array start at 0.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1/ISO.21320.1.Archive.Source.Reader.swift read index",
+    "digest": "9eaa79e1e6811216-17bcfa4be456dbf3",
+    "claim": "safe",
+    "reason": "The call stops only for a negative count. given starts at 0 in its declaration, and is written in read(into:) alone: set to 0 with a new piece, and raised by rest.count, the length of what stood behind it in ready, so it stays between 0 and ready.count.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1/ISO.21320.1.Archive.Source.Reader.swift read unseen",
+    "digest": "504eae58be2d5093-17bcfa4be456dbf3",
+    "claim": "safe",
+    "reason": "The call stops only for a negative count, and freeCapacity of an OutputSpan is its capacity less its count, which is 0 or more. A count over the length gives the whole span.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1/ISO.21320.1.Archive.Source.Reader.swift read precondition",
+    "digest": "dead9e23191052fb-17bcfa4be456dbf3",
+    "claim": "safe",
+    "reason": "append stops only for a full span. rest is cut to output.freeCapacity elements on the line above, and the loop appends once for each of its indices and nothing else.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1/Swift.Array+Filled.swift filled precondition",
+    "digest": "c4a64b83801f7763-41bfa5dca05c83fd",
+    "claim": "safe",
+    "reason": "Every caller hands over a small count. unpack's piece(from:) and Writer.append write 65_536 or Writer.piece. Source.bytes(in:) hands over range.count of a range that Listing.wanted cuts to short, long, Length.wide or piece, Contents.wanted cuts to stored or deflated, Writer.copy cuts to piece, or headerLength(in:) measures as Length.local and two UInt16; the longest is 131,100 bytes.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1/Swift.Array+Filled.swift filled precondition",
+    "digest": "54cd800aaa11fd68-41bfa5dca05c83fd",
+    "claim": "safe",
+    "reason": "prefix stops only for a negative count, and finalize(for:) gives the count of the elements that were written to the span, which starts at initializedCount: 0 in this function.",
+    "writer": 9613
+  },
+  {
+    "place": "Sources/ISO 21320-1/Swift.Array+Filled.swift filled unseen",
+    "digest": "6e2fc5bb8bb47fe1-41bfa5dca05c83fd",
+    "claim": "safe",
+    "reason": "finalize(for:) stops only for a buffer that is not the one of the span. isSame, read from output two lines above, compares base address and count with scratch, and the guard on it returns before this call where they differ.",
+    "writer": 9613
+  }
+]
