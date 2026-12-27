@@ -38,23 +38,25 @@ extension ISO.`21320`.`1`.Archive.Directory {
             let extra: UInt16 = integer(in: bytes, at: 30),
             let comment: UInt16 = integer(in: bytes, at: 32)
         else { return false }
-        var rest = bytes
-        return [Length.central, Int(name), Int(extra), Int(comment)].allSatisfy { taken($0, from: &rest) != nil }
+        return bytes.count >= Length.central + Int(name) + Int(extra) + Int(comment)
     }
 
     // SOURCE: PKWARE APPNOTE 4.3.12, the central directory file header, read.
     static func record(
         in bytes: inout ArraySlice<Byte>
     ) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> ISO.`21320`.`1`.Archive.Record {
-        let header = bytes
+        let whole = bytes
+        let header = whole.span
         let nameLength: UInt16 = try field(in: header, at: 28)
         let extraLength: UInt16 = try field(in: header, at: 30)
         let commentLength: UInt16 = try field(in: header, at: 32)
-        var rest = header
-        _ = try take(Length.central, from: &rest)
-        let name = Array(try take(Int(nameLength), from: &rest))
-        let extra = try take(Int(extraLength), from: &rest)
-        let comment = Array(try take(Int(commentLength), from: &rest))
+        let extraStart = Length.central + Int(nameLength)
+        let commentStart = extraStart + Int(extraLength)
+        let end = commentStart + Int(commentLength)
+        guard whole.count >= end else { throw .truncated }
+        let name = Array(whole.dropFirst(Length.central).prefix(Int(nameLength)))
+        let extra = whole.dropFirst(extraStart).prefix(Int(extraLength))
+        let comment = Array(whole.dropFirst(commentStart).prefix(Int(commentLength)))
         let path = ISO.`21320`.`1`.Name(try text(name))
         var fields = try Self.fields(extra, path: path)
 
@@ -76,7 +78,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
         fields.removeAll { field in
             field.identifier == ISO.`21320`.`1`.Field.zip64 || field.identifier == ISO.`21320`.`1`.Field.timestamp
         }
-        bytes = rest
+        bytes = whole.dropFirst(end)
 
         return ISO.`21320`.`1`.Archive.Record(
             made: try field(in: header, at: 4),
@@ -98,12 +100,12 @@ extension ISO.`21320`.`1`.Archive.Directory {
     }
 
     // SOURCE: PKWARE APPNOTE 4.3.7, the length of a local file header.
-    static func headerLength(in fixed: [Byte]) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> Int {
-        let found: UInt32 = try field(in: fixed[...], at: 0)
+    static func headerLength(in fixed: ArraySlice<Byte>) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> Int {
+        let found: UInt32 = try field(in: fixed.span, at: 0)
         guard found == signature.local else { throw .signature(expected: signature.local, found: found) }
-        let name: UInt16 = try field(in: fixed[...], at: 26)
-        let extra: UInt16 = try field(in: fixed[...], at: 28)
-        return 30 + Int(name) + Int(extra)
+        let name: UInt16 = try field(in: fixed.span, at: 26)
+        let extra: UInt16 = try field(in: fixed.span, at: 28)
+        return Length.local + Int(name) + Int(extra)
     }
 
     // SOURCE: PKWARE APPNOTE 4.5.1, each extra field is an identifier, a size and that many bytes.
@@ -130,17 +132,32 @@ extension ISO.`21320`.`1`.Archive.Directory {
     }
 
     static func integer<Integer: FixedWidthInteger>(in bytes: [Byte], at offset: Int) -> Integer? {
-        integer(in: bytes[...], at: offset)
+        integer(in: bytes.span, at: offset)
     }
 
     static func integer<Integer: FixedWidthInteger>(in bytes: ArraySlice<Byte>, at offset: Int) -> Integer? {
+        integer(in: bytes.span, at: offset)
+    }
+
+    static func integer<Integer: FixedWidthInteger>(in bytes: Span<Byte>, at offset: Int) -> Integer? {
         guard offset >= 0 else { return nil }
-        let field = bytes.dropFirst(offset).prefix(MemoryLayout<Integer>.size)
-        return field.count == MemoryLayout<Integer>.size ? Integer(bytes: field) : nil
+        let field = bytes.extracting(droppingFirst: offset).extracting(first: MemoryLayout<Integer>.size)
+        guard field.count == MemoryLayout<Integer>.size else { return nil }
+        var value: Integer = 0
+        for index in field.indices.reversed() { value = value << 8 | Integer(truncatingIfNeeded: field[index].underlying) }
+        return value
     }
 
     static func field<Integer: FixedWidthInteger>(
         in bytes: ArraySlice<Byte>,
+        at offset: Int
+    ) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> Integer {
+        guard let value: Integer = integer(in: bytes, at: offset) else { throw .truncated }
+        return value
+    }
+
+    static func field<Integer: FixedWidthInteger>(
+        in bytes: Span<Byte>,
         at offset: Int
     ) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> Integer {
         guard let value: Integer = integer(in: bytes, at: offset) else { throw .truncated }
@@ -165,8 +182,8 @@ extension ISO.`21320`.`1`.Archive.Directory {
         return range
     }
 
-    static func slice(of bytes: [Byte], in range: Range<Int>) -> [Byte] {
-        Array(bytes.dropFirst(max(0, range.lowerBound)).prefix(range.count))
+    static func slice(of bytes: [Byte], in range: Range<Int>) -> ArraySlice<Byte> {
+        bytes.dropFirst(max(0, range.lowerBound)).prefix(range.count)
     }
 
     // SOURCE: PKWARE APPNOTE appendix D departed from: unflagged names are read as UTF-8, not code page 437.

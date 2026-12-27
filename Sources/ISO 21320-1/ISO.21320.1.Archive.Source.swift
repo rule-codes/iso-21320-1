@@ -47,7 +47,7 @@ extension ISO.`21320`.`1`.Archive.Source {
         typealias Directory = ISO.`21320`.`1`.Archive.Directory
         let fixed = try await bytes(at: entry.record.offset, count: Directory.Length.local)
         let length: Int
-        do throws(Directory.Error) { length = try Directory.headerLength(in: fixed) } catch { throw .directory(error) }
+        do throws(Directory.Error) { length = try Directory.headerLength(in: fixed[...]) } catch { throw .directory(error) }
         let header = try await bytes(at: entry.record.offset, count: length)
         do throws(Directory.Error) {
             return (try entry.check(header[...]), try entry.data(after: length, in: count))

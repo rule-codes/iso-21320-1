@@ -17,7 +17,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
 
     public init(_ bytes: [Byte]) throws(ISO.`21320`.`1`.Archive.Directory.Error) {
         var listing = Listing(count: bytes.count)
-        while let range = listing.wanted { try listing.take(Self.slice(of: bytes, in: range)) }
+        while let range = listing.wanted { try listing.take(Array(Self.slice(of: bytes, in: range))) }
         self.init(entries: listing.entries, comment: listing.comment, bytes: bytes)
         for entry in entries { _ = try local(entry) }
     }
@@ -29,7 +29,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
         guard Cardinal(UInt(clamping: entry.size)) <= limit else { throw .limit(path: entry.path, size: entry.size) }
         var contents = Contents(entry, in: try local(entry).data)
         var data: [Byte] = []
-        while let range = contents.wanted { try contents.take(Self.slice(of: bytes, in: range), into: &data) }
+        while let range = contents.wanted { try contents.take(Array(Self.slice(of: bytes, in: range)), into: &data) }
         try contents.finish()
         return data
     }
@@ -44,7 +44,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
         let fixed = Self.slice(of: bytes, in: try Self.range(at: entry.record.offset, count: Self.Length.local, in: whole))
         let length = try Self.headerLength(in: fixed)
         let header = Self.slice(of: bytes, in: try Self.range(at: entry.record.offset, count: length, in: whole))
-        return (try entry.check(header[...]), try entry.data(after: length, in: bytes.count))
+        return (try entry.check(header), try entry.data(after: length, in: bytes.count))
     }
 
     // SOURCE: PKWARE APPNOTE 4.4.4 and 4.4.5: bit 0 marks encryption; the numbers of the methods.

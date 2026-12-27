@@ -43,11 +43,11 @@ extension ISO.`21320`.`1`.Archive.Source.Reader: Stream.Reader {
                 throw .directory(error)
             }
         }
-        for byte in ready.dropFirst(given) {
-            guard !output.isFull else { break }
-            output.append(byte)
-            given += 1
+        let rest = ready.span.extracting(droppingFirst: given).extracting(first: output.freeCapacity)
+        for index in rest.indices {
+            output.append(rest[index])
         }
+        given &+= rest.count
         return nil
     }
 

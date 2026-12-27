@@ -10,15 +10,15 @@ extension ISO.`21320`.`1`.Archive.Directory.Entry {
         func contradiction(_ header: Directory.Header) -> Directory.Error { .contradiction(path: path, header: header) }
         let flags: UInt16 = try Directory.field(in: header, at: 6)
         let nameLength: UInt16 = try Directory.field(in: header, at: 26)
-        var extra = header.dropFirst(Directory.Length.local)
-        guard try Directory.take(Int(nameLength), from: &extra).elementsEqual(record.name) else { throw contradiction(.name) }
+        let name = header.dropFirst(Directory.Length.local).prefix(Int(nameLength))
+        guard name == record.name[...] else { throw contradiction(.name) }
         guard flags & 0x0809 == record.flags & 0x0809 else { throw contradiction(.flags) }
         guard try Directory.field(in: header, at: 8) == record.method else { throw contradiction(.method) }
         guard try Directory.field(in: header, at: 10) == record.time,
             try Directory.field(in: header, at: 12) == record.date
         else { throw contradiction(.timestamp) }
 
-        let fields = try Directory.fields(extra, path: path)
+        let fields = try Directory.fields(header.dropFirst(Directory.Length.local + Int(nameLength)), path: path)
         let checksum: UInt32 = try Directory.field(in: header, at: 14)
         let narrow: (compressed: UInt32, size: UInt32) = (
             try Directory.field(in: header, at: 18), try Directory.field(in: header, at: 22)

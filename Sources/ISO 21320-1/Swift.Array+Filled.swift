@@ -15,6 +15,6 @@ extension Array where Element == Byte {
             unsafe buffer.baseAddress == scratch.baseAddress && buffer.count == scratch.count
         }
         guard isSame else { return ([], value) }
-        return (unsafe Array(scratch.prefix(output.finalize(for: scratch))), value)
+        return (unsafe Array(UnsafeBufferPointer(rebasing: scratch.prefix(output.finalize(for: scratch)))), value)
     }
 }

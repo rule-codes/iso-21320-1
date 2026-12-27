@@ -9,7 +9,7 @@
             let folder: File.Path
             let folded: Bool
             var items: [ISO.`21320`.`1`.Archive.Unpacking.Item] = []
-            private var index: [ISO.`21320`.`1`.Archive.Unpacking.Key: ISO.`21320`.`1`.Archive.Unpacking.Item] = [:]
+            private var index: [ISO.`21320`.`1`.Archive.Unpacking.Key: ISO.`21320`.`1`.Archive.Unpacking.Place] = [:]
 
             init(folder: File.Path, folded: Bool) {
                 self.folder = folder
@@ -50,9 +50,11 @@
         mutating func take(_ taken: [ISO.`21320`.`1`.Archive.Unpacking.Item]) throws(Failure) {
             items = taken
             index = [:]
+            index.reserveCapacity(items.count)
             for item in items {
-                if let other = index.updateValue(item, forKey: key(item.components)) {
-                    throw .duplicate(other.entry.path, item.entry.path)
+                let place = ISO.`21320`.`1`.Archive.Unpacking.Place(name: item.entry.path, kind: item.kind, target: item.target)
+                if let other = index.updateValue(place, forKey: key(item.components)) {
+                    throw .duplicate(other.name, item.entry.path)
                 }
             }
             for item in items {
@@ -61,7 +63,7 @@
                     switch other.kind {
                     case .directory: continue
                     case .symbolicLink: throw .throughLink(item.entry.path)
-                    default: throw .duplicate(other.entry.path, item.entry.path)
+                    default: throw .duplicate(other.name, item.entry.path)
                     }
                 }
             }
@@ -142,8 +144,8 @@
         }
 
         private func link(at components: [Swift.String], _ name: ISO.`21320`.`1`.Name) throws(Failure) -> Swift.String? {
-            if let item = index[key(components)] {
-                return item.kind == .symbolicLink ? item.target : nil
+            if let place = index[key(components)] {
+                return place.kind == .symbolicLink ? place.target : nil
             }
             let current: File.Path
             let info: File.System.Metadata.Info?

@@ -455,4 +455,16 @@ struct `ISO.21320.1.Archive Damage Tests` {
         #expect(trace.writes == sizes)
         #expect(trace.isClosed == sizes.isEmpty)
     }
+
+    @Test
+    func `a directory entry one byte short is refused, and a whole one is taken with all its bytes`() throws {
+        var output: [UInt8] = []
+        try Self.record("a", [0x78]).writeCentral(to: &output)
+        var whole = output.map(Byte.init(bitPattern:))[...]
+        var short = whole.dropLast()
+
+        #expect(throws: Archive.Directory.Error.truncated) { try Archive.Directory.record(in: &short) }
+        #expect(try Archive.Directory.record(in: &whole).name == [Byte(bitPattern: 0x61)])
+        #expect(whole.isEmpty)
+    }
 }
