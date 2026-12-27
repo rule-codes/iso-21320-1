@@ -45,7 +45,7 @@ extension ISO.`21320`.`1`.Archive.Source {
         _ entry: ISO.`21320`.`1`.Archive.Directory.Entry
     ) async throws(ISO.`21320`.`1`.Archive.Failure<Fault, Never>) -> (fields: [ISO.`21320`.`1`.Field], data: Range<Int>) {
         typealias Directory = ISO.`21320`.`1`.Archive.Directory
-        let fixed = try await bytes(at: entry.record.offset, count: Directory.length.local)
+        let fixed = try await bytes(at: entry.record.offset, count: Directory.Length.local)
         let length: Int
         do throws(Directory.Error) { length = try Directory.headerLength(in: fixed) } catch { throw .directory(error) }
         let header = try await bytes(at: entry.record.offset, count: length)
@@ -59,7 +59,7 @@ extension ISO.`21320`.`1`.Archive.Source {
     func bytes(at start: Int, count: Int) async throws(ISO.`21320`.`1`.Archive.Failure<Fault, Never>) -> [Byte] {
         let range: Range<Int>
         do throws(ISO.`21320`.`1`.Archive.Directory.Error) {
-            range = try ISO.`21320`.`1`.Archive.Directory.range(at: start, count: count, in: 0..<max(0, self.count))
+            range = try ISO.`21320`.`1`.Archive.Directory.range(at: start, count: count, in: ISO.`21320`.`1`.Archive.Directory.whole(self.count))
         } catch {
             throw .directory(error)
         }

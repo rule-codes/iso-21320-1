@@ -84,7 +84,7 @@
         ) async throws(ISO.`21320`.`1`.Archive.Unpacking.Error<Fault>) -> (bytes: [Byte], isLast: Bool) {
             guard !Task.isCancelled else { throw .cancelled }
             do throws(ISO.`21320`.`1`.Archive.Failure<Fault, Never>) {
-                let read = try await [Byte].filled(capacity: 1 << 16) { output throws(ISO.`21320`.`1`.Archive.Failure<Fault, Never>) in
+                let read = try await [Byte].filled(capacity: 65_536) { output throws(ISO.`21320`.`1`.Archive.Failure<Fault, Never>) in
                     try await reader.read(into: &output)
                 }
                 return (read.bytes, read.value != nil)

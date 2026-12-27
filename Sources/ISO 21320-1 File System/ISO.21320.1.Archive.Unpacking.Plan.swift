@@ -56,8 +56,8 @@
                 }
             }
             for item in items {
-                for length in item.components.indices.dropFirst() {
-                    guard let other = index[key(item.components.prefix(length))] else { continue }
+                for ancestor in item.ancestors {
+                    guard let other = index[key(ancestor)] else { continue }
                     switch other.kind {
                     case .directory: continue
                     case .symbolicLink: throw .throughLink(item.entry.path)
@@ -82,8 +82,8 @@
             _ existing: ISO.`21320`.`1`.Archive.Unpacking.Existing
         ) throws(Failure) -> Bool {
             let name = item.entry.path
-            for length in item.components.indices.dropFirst() {
-                let ancestor = try path(item.components.prefix(length), of: name)
+            for components in item.ancestors {
+                let ancestor = try path(components, of: name)
                 guard let info = try found(at: ancestor) else { return true }
                 switch info.type {
                 case .directory: continue

@@ -14,20 +14,20 @@ extension ISO.`21320`.`1`.Archive.Directory {
         descriptor: UInt32(0x0807_4B50)
     )
 
-    static let length = (end: 22, central: 46, local: 30, wide: 56, locator: 20)
-
     // SOURCE: PKWARE APPNOTE 4.3.16, the end record is found before a comment of at most 65,535 bytes.
     static func ends(in tail: [Byte]) -> (exact: Int?, last: Int?) {
-        let positions = tail.indices.dropLast(21).suffix(1 << 16)
+        let positions = tail.indices.dropLast(21).suffix(65_536)
         let candidates = positions.reversed().lazy.filter { position in
             Self.integer(in: tail, at: position) as UInt32? == Self.signature.end
         }
         let exact = candidates.first { position in
             let record = tail.dropFirst(position)
-            return Self.integer(in: record, at: 20) as UInt16? == UInt16(exactly: record.dropFirst(length.end).count)
+            return Self.integer(in: record, at: 20) as UInt16? == UInt16(exactly: record.dropFirst(Length.end).count)
         }
         return (exact, exact ?? candidates.first { _ in true })
     }
+
+    static func whole(_ count: Int) -> Range<Int> { 0..<max(0, count) }
 
     static func isWhole(_ bytes: ArraySlice<Byte>) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> Bool {
         guard let found: UInt32 = integer(in: bytes, at: 0) else { return false }
@@ -39,7 +39,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
             let comment: UInt16 = integer(in: bytes, at: 32)
         else { return false }
         var rest = bytes
-        return [length.central, Int(name), Int(extra), Int(comment)].allSatisfy { taken($0, from: &rest) != nil }
+        return [Length.central, Int(name), Int(extra), Int(comment)].allSatisfy { taken($0, from: &rest) != nil }
     }
 
     // SOURCE: PKWARE APPNOTE 4.3.12, the central directory file header, read.
@@ -51,7 +51,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
         let extraLength: UInt16 = try field(in: header, at: 30)
         let commentLength: UInt16 = try field(in: header, at: 32)
         var rest = header
-        _ = try take(length.central, from: &rest)
+        _ = try take(Length.central, from: &rest)
         let name = Array(try take(Int(nameLength), from: &rest))
         let extra = try take(Int(extraLength), from: &rest)
         let comment = Array(try take(Int(commentLength), from: &rest))

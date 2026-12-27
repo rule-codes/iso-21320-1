@@ -14,8 +14,8 @@ extension ISO.`21320`.`1`.Archive.Directory {
 
         init(count: Int) {
             self.count = count
-            self.step = count > Self.tail.short ? .short : .long
-            self.wanted = (0..<max(0, count)).suffix(Self.tail.short)
+            self.step = count > Self.short ? .short : .long
+            self.wanted = ISO.`21320`.`1`.Archive.Directory.whole(count).suffix(Self.short)
         }
     }
 }
@@ -26,12 +26,13 @@ extension ISO.`21320`.`1`.Archive.Directory.Listing {
 
     private enum Step { case short, long, wide, records }
 
-    static let piece = 1 << 16
+    static let piece = 65_536
 
     // SOURCE: PKWARE APPNOTE 4.3.14 to 4.3.16: 56, 20 and 22 bytes, and a comment of at most 65,535.
-    static let tail = (short: 98, long: 65_577)
+    static let short = 98
+    static let long = 65_577
 
-    private var file: Range<Int> { 0..<max(0, count) }
+    private var file: Range<Int> { Directory.whole(count) }
 
     mutating func take(_ bytes: [Byte]) throws(ISO.`21320`.`1`.Archive.Directory.Error) {
         switch step {
@@ -45,23 +46,23 @@ extension ISO.`21320`.`1`.Archive.Directory.Listing {
     // SOURCE: PKWARE APPNOTE 4.3.15 and 4.3.16, the end record and the ZIP64 locator, read.
     private mutating func takeTail(_ tail: [Byte], isShort: Bool) throws(ISO.`21320`.`1`.Archive.Directory.Error) {
         let ends = Directory.ends(in: tail)
-        if isShort, ends.exact.map({ $0 < Directory.length.locator }) ?? true {
+        if isShort, ends.exact.map({ $0 < Directory.Length.locator }) ?? true {
             step = .long
-            wanted = file.suffix(Self.tail.long)
+            wanted = file.suffix(Self.long)
             return
         }
         guard let position = ends.last else { throw .unterminated }
         let record = tail.dropFirst(position)
         let commentLength: UInt16 = try Directory.field(in: record, at: 20)
-        var rest = record.dropFirst(Directory.length.end)
+        var rest = record.dropFirst(Directory.Length.end)
         comment = Array(try Directory.take(Int(commentLength), from: &rest))
         let disk: UInt16 = try Directory.field(in: record, at: 4)
         let count: UInt16 = try Directory.field(in: record, at: 10)
         let size: UInt32 = try Directory.field(in: record, at: 12)
         let offset: UInt32 = try Directory.field(in: record, at: 16)
-        let locator = tail.prefix(position).suffix(Directory.length.locator)
+        let locator = tail.prefix(position).suffix(Directory.Length.locator)
         let isDeferred = disk == .max || count == .max || size == .max || offset == .max
-        guard isDeferred, locator.count == Directory.length.locator,
+        guard isDeferred, locator.count == Directory.Length.locator,
             Directory.integer(in: locator, at: 0) as UInt32? == Directory.signature.locator
         else {
             guard disk == 0 else { throw .disks }
@@ -76,7 +77,7 @@ extension ISO.`21320`.`1`.Archive.Directory.Listing {
         let disks: UInt32 = try Directory.field(in: locator, at: 16)
         guard disks <= 1 else { throw .disks }
         let start = try Directory.position(try Directory.field(in: locator, at: 8) as UInt64)
-        wanted = try Directory.range(at: start, count: Directory.length.wide, in: file)
+        wanted = try Directory.range(at: start, count: Directory.Length.wide, in: file)
         step = .wide
     }
 

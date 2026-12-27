@@ -42,6 +42,10 @@
             self.init(entry: entry, components: components, kind: kind)
         }
 
+        var ancestors: some Swift.Sequence<ArraySlice<Swift.String>> {
+            components.indices.dropFirst().lazy.map { components.prefix($0) }
+        }
+
         static func isDrive(_ component: Swift.String) -> Bool {
             let units = Array(component.utf8.prefix(2))
             guard units.count == 2, units[1] == UInt8(ascii: ":") else { return false }

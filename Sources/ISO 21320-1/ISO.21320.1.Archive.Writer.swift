@@ -24,7 +24,7 @@ extension ISO.`21320`.`1`.Archive.Writer: Sendable where Destination: Sendable &
 
 extension ISO.`21320`.`1`.Archive.Writer where Destination: ~Copyable {
 
-    static var piece: Int { 1 << 16 }
+    static var piece: Int { 65_536 }
 
     public mutating func add(
         path: ISO.`21320`.`1`.Name,

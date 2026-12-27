@@ -21,11 +21,12 @@ extension ISO.`21320`.`1`.Archive.Directory {
 
 extension ISO.`21320`.`1`.Archive.Directory.Contents {
 
-    static let piece = (deflate: 1 << 12, stored: 1 << 16)
+    static let deflated = 4096
+    static let stored = 65_536
 
     var wanted: Range<Int>? {
         guard !rest.isEmpty, decompressor?.isFinished != true else { return nil }
-        return decompressor == nil ? rest.prefix(Self.piece.stored) : rest.prefix(Self.piece.deflate)
+        return decompressor == nil ? rest.prefix(Self.stored) : rest.prefix(Self.deflated)
     }
 
     mutating func take(

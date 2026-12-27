@@ -41,7 +41,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
         _ entry: ISO.`21320`.`1`.Archive.Directory.Entry
     ) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> (fields: [ISO.`21320`.`1`.Field], data: Range<Int>) {
         let whole = bytes.indices
-        let fixed = Self.slice(of: bytes, in: try Self.range(at: entry.record.offset, count: Self.length.local, in: whole))
+        let fixed = Self.slice(of: bytes, in: try Self.range(at: entry.record.offset, count: Self.Length.local, in: whole))
         let length = try Self.headerLength(in: fixed)
         let header = Self.slice(of: bytes, in: try Self.range(at: entry.record.offset, count: length, in: whole))
         return (try entry.check(header[...]), try entry.data(after: length, in: bytes.count))

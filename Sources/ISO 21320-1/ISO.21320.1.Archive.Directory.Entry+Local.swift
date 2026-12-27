@@ -10,7 +10,7 @@ extension ISO.`21320`.`1`.Archive.Directory.Entry {
         func contradiction(_ header: Directory.Header) -> Directory.Error { .contradiction(path: path, header: header) }
         let flags: UInt16 = try Directory.field(in: header, at: 6)
         let nameLength: UInt16 = try Directory.field(in: header, at: 26)
-        var extra = header.dropFirst(Directory.length.local)
+        var extra = header.dropFirst(Directory.Length.local)
         guard try Directory.take(Int(nameLength), from: &extra).elementsEqual(record.name) else { throw contradiction(.name) }
         guard flags & 0x0809 == record.flags & 0x0809 else { throw contradiction(.flags) }
         guard try Directory.field(in: header, at: 8) == record.method else { throw contradiction(.method) }
@@ -36,7 +36,7 @@ extension ISO.`21320`.`1`.Archive.Directory.Entry {
     }
 
     func data(after header: Int, in count: Int) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> Range<Int> {
-        let rest = (0..<max(0, count)).dropFirst(max(0, record.offset)).dropFirst(max(0, header))
+        let rest = ISO.`21320`.`1`.Archive.Directory.whole(count).dropFirst(max(0, record.offset)).dropFirst(max(0, header))
         return try ISO.`21320`.`1`.Archive.Directory.range(at: 0, count: record.compressed, in: rest)
     }
 }
