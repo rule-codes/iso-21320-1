@@ -25,4 +25,6 @@
             case cancelled
         }
     }
+
+    extension ISO.`21320`.`1`.Archive.Packing.Error: Swift.Equatable where Destination: Swift.Equatable {}
 #endif
