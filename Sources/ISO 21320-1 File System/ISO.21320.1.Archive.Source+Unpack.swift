@@ -39,7 +39,7 @@
             do throws(File.System.Create.Directory.Error) {
                 try File.System.Create.Directory.create(at: folder, intermediates: .created)
             } catch {
-                if !error.isAlreadyExists { throw .directory(folder, error) }
+                throw .directory(folder, error)
             }
             let folded: Bool =
                 switch options.names {

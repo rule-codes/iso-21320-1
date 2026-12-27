@@ -316,4 +316,11 @@ struct `ISO.21320.1.Archive Damage Tests` {
         #expect(length == 7)
         #expect(try Archive.Directory(copied).read(Archive.Directory(copied).entries[0]).map(\.underlying) == [0x78])
     }
+
+    @Test
+    func `a number is read inside the bytes alone`() {
+        let bytes = [1, 2, 3].map(Byte.init(bitPattern:))
+
+        #expect([-1, 0, 1, 2, .max].map { Archive.Directory.integer(in: bytes, at: $0) as UInt16? } == [nil, 0x0201, 0x0302, nil, nil])
+    }
 }

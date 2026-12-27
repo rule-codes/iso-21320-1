@@ -199,9 +199,15 @@
                 try Tests.write("x", to: Tests.child(directory.path, "file"))
 
                 #expect(try await Self.unpacked(bytes, into: Tests.child(directory.path, "file/out")) == "directory")
+                #expect(try await Self.unpacked(bytes, into: Tests.child(directory.path, "file")) == "directory")
+                try Tests.shell("cd '\(directory.path)' && mkdir real && ln -s real link")
+                #expect(try await Self.unpacked(bytes, into: Tests.child(directory.path, "link")) == "done")
+                #expect(try Tests.names(Tests.child(directory.path, "real")) == ["a"])
                 #if os(Linux)
                     #expect(try await Self.unpacked(bytes, into: File.Path("/proc")) == "directory")
                     #expect(try await Self.unpacked(bytes, into: File.Path("/proc"), options: .init(names: .exact)) == "write")
+                    let nested = try Self.bytes([Self.entry("iso-21320/a")])
+                    #expect(try await Self.unpacked(nested, into: File.Path("/proc"), options: .init(names: .exact)) == "directory")
                 #endif
             }
         }
@@ -427,6 +433,17 @@
 
                     #expect(try await Self.unpacked(Self.bytes(entries), into: Tests.child(directory.path, "out")) == reason)
                 }
+            }
+        }
+
+        @Test func `an entry without a mode gets the permissions of a new file`() async throws {
+            try await File.Directory.temporary { directory in
+                let out = try Tests.child(directory.path, "out")
+                let plain = ISO.`21320`.`1`.Metadata(timestamp: try ISO.`21320`.`1`.Timestamp(date: 0x0021, time: 0))
+                try Tests.write("new", to: Tests.child(directory.path, "new"))
+
+                #expect(try await Self.unpacked(Self.bytes([("a", "x", plain)]), into: out) == "done")
+                #expect(try Tests.info(Tests.child(out, "a")).permissions == Tests.info(Tests.child(directory.path, "new")).permissions)
             }
         }
     }
