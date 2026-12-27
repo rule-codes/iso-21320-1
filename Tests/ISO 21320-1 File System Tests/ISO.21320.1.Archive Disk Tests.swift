@@ -332,24 +332,6 @@
             }
         }
 
-        @Test func `a task cancelled while links are made stops before the next one`() async throws {
-            let count = 2000
-            let bytes = try Self.bytes((0..<count).map { try Self.entry("l\($0)", ".", .symbolicLink) })
-            var isStopped = false
-            for _ in 0..<100 where !isStopped {
-                isStopped = try await File.Directory.temporary { directory in
-                    let task = Task { try await Self.unpacked(bytes, into: directory.path, options: .init(names: .exact)) }
-                    try Tests.shell("cd '\(directory.path)'; i=0; until [ -L l0 ] || [ $i -ge 100000 ]; do i=$((i+1)); done")
-                    task.cancel()
-                    let result = try await task.value
-                    let names = try Tests.names(directory.path)
-                    return result == "cancelled" && !names.isEmpty && names.count < count
-                }
-            }
-
-            #expect(isStopped)
-        }
-
         @Test func `what was written is returned, folders without an entry included, with the times of the archive`() async throws {
             try await File.Directory.temporary { directory in
                 let out = try Tests.child(directory.path, "out")

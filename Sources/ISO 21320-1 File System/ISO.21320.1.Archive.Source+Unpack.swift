@@ -136,30 +136,29 @@
             written: inout [File.Path]
         ) async throws(ISO.`21320`.`1`.Archive.Unpacking.Error<Fault>) {
             var directories: [(path: File.Path, item: ISO.`21320`.`1`.Archive.Unpacking.Item)] = []
-            for item in plan.items where item.kind == .directory {
-                guard !Task.isCancelled else { throw .cancelled }
-                let path = try plan.path(item.components, of: item.entry.path)
-                try makeDirectories(plan, item.components, of: item.entry.path, written: &written)
-                directories.append((path, item))
-            }
-            for item in plan.items where item.kind == .file {
-                guard !Task.isCancelled else { throw .cancelled }
-                try makeDirectories(plan, item.components.dropLast(), of: item.entry.path, written: &written)
-                let path = try plan.path(item.components, of: item.entry.path)
-                try await makeFile(item, at: path, replaces: try plan.found(at: path) != nil)
-                written.append(path)
-            }
-            let links = plan.items.filter { $0.kind == .symbolicLink }
-            for item in links {
-                try makeDirectories(plan, item.components.dropLast(), of: item.entry.path, written: &written)
-                let path = try plan.path(item.components, of: item.entry.path)
-                if try plan.found(at: path) != nil { try delete(path) }
-            }
-            for item in links {
-                guard !Task.isCancelled else { throw .cancelled }
-                let path = try plan.path(item.components, of: item.entry.path)
-                try makeLink(item, at: path)
-                written.append(path)
+            for phase in ISO.`21320`.`1`.Archive.Unpacking.Phase.allCases {
+                for item in plan.items where item.kind == phase.kind {
+                    guard !Task.isCancelled else { throw .cancelled }
+                    let path = try plan.path(item.components, of: item.entry.path)
+                    switch phase {
+                    case .folders:
+                        try makeDirectories(plan, item.components, of: item.entry.path, written: &written)
+                        directories.append((path, item))
+
+                    case .files:
+                        try makeDirectories(plan, item.components.dropLast(), of: item.entry.path, written: &written)
+                        try await makeFile(item, at: path, replaces: try plan.found(at: path) != nil)
+                        written.append(path)
+
+                    case .clearing:
+                        try makeDirectories(plan, item.components.dropLast(), of: item.entry.path, written: &written)
+                        if try plan.found(at: path) != nil { try delete(path) }
+
+                    case .links:
+                        try makeLink(item, at: path)
+                        written.append(path)
+                    }
+                }
             }
             for (path, item) in directories.sorted(by: { $0.item.components.count > $1.item.components.count }) {
                 try settle(item, at: path)
