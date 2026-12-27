@@ -91,7 +91,7 @@ extension ISO.`21320`.`1`.Archive.Writer where Destination: ~Copyable {
         let method: ISO.`21320`.`1`.Compression.Method = compression == .enabled ? .deflate : .stored
         record.method = method.rawValue
         record.flags |= ISO.`21320`.`1`.Archive.Record.deferred
-        do throws(Destination.Failure) { try await place(record, fields: record.stated) } catch { throw .destination(error) }
+        do throws(Destination.Failure) { record = try await open(record, fields: record.stated) } catch { throw .destination(error) }
         var checksum = CRC<UInt32>(.v42)
         var isEnded = false
         while !isEnded {
@@ -105,11 +105,11 @@ extension ISO.`21320`.`1`.Archive.Writer where Destination: ~Copyable {
             }
             isEnded = read.value != nil
             checksum.update(read.bytes)
-            record.size += read.bytes.count
+            record.size &+= read.bytes.count
             var stored: [Byte] = []
             if compressor?.update(read.bytes, into: &stored) == nil { stored = read.bytes }
             if isEnded { compressor?.finish(into: &stored) }
-            record.compressed += stored.count
+            record.compressed &+= stored.count
             do throws(Destination.Failure) { try await write(stored) } catch { throw .destination(error) }
         }
         record.checksum = checksum.value
@@ -137,14 +137,16 @@ extension ISO.`21320`.`1`.Archive.Writer where Destination: ~Copyable {
         } catch {
             throw .destination(error)
         }
-        for start in stride(from: local.data.lowerBound, to: local.data.upperBound, by: Self.piece) {
+        var rest = local.data
+        while !rest.isEmpty {
             let bytes: [Byte]
             do throws(ISO.`21320`.`1`.Archive.Failure<Fault, Never>) {
-                bytes = try await source.bytes(at: start, count: min(Self.piece, local.data.upperBound - start))
+                bytes = try await source.bytes(in: rest.prefix(Self.piece))
             } catch {
                 throw error.widened()
             }
             do throws(Destination.Failure) { try await write(bytes) } catch { throw .destination(error) }
+            rest = rest.dropFirst(Self.piece)
         }
         isBroken = false
     }
@@ -172,7 +174,7 @@ extension ISO.`21320`.`1`.Archive.Writer where Destination: ~Copyable {
         for record in layout.records {
             let start = output.count
             record.writeCentral(to: &output)
-            size += output.count - start
+            size &+= output.count - start
             guard output.count >= Self.piece else { continue }
             let bytes = output.map(Byte.init(bitPattern:))
             output.removeAll(keepingCapacity: true)
@@ -208,6 +210,17 @@ extension ISO.`21320`.`1`.Archive.Writer where Destination: ~Copyable {
         var header: [UInt8] = []
         layout.place(record, fields: fields, in: &header)
         try await write(header.map(Byte.init(bitPattern:)))
+    }
+
+    mutating func open(
+        _ record: ISO.`21320`.`1`.Archive.Record,
+        fields: [ISO.`21320`.`1`.Field]
+    ) async throws(Destination.Failure) -> ISO.`21320`.`1`.Archive.Record {
+        isBroken = true
+        var header: [UInt8] = []
+        let record = layout.open(record, fields: fields, in: &header)
+        try await write(header.map(Byte.init(bitPattern:)))
+        return record
     }
 
     mutating func describe(_ record: ISO.`21320`.`1`.Archive.Record) async throws(Destination.Failure) {

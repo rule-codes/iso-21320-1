@@ -10,12 +10,11 @@ extension Array where Element == Byte {
         let scratch = UnsafeMutableBufferPointer<Byte>.allocate(capacity: capacity)
         defer { unsafe scratch.deallocate() }
         var output = unsafe OutputSpan(buffer: scratch, initializedCount: 0)
-        let value: Value
-        do throws(Failure) { value = try await body(&output) } catch {
-            _ = unsafe output.finalize(for: scratch)
-            throw error
+        let value = try await body(&output)
+        let isSame = unsafe output.withUnsafeMutableBufferPointer { buffer, _ in
+            unsafe buffer.baseAddress == scratch.baseAddress && buffer.count == scratch.count
         }
-        let count = unsafe output.finalize(for: scratch)
-        return (unsafe Array(UnsafeBufferPointer(rebasing: scratch[..<count])), value)
+        guard isSame else { return ([], value) }
+        return (unsafe Array(scratch.prefix(output.finalize(for: scratch))), value)
     }
 }

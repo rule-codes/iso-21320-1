@@ -9,7 +9,7 @@
             let folder: File.Path
             let folded: Bool
             var items: [ISO.`21320`.`1`.Archive.Unpacking.Item] = []
-            private var index: [ISO.`21320`.`1`.Archive.Unpacking.Key: Int] = [:]
+            private var index: [ISO.`21320`.`1`.Archive.Unpacking.Key: ISO.`21320`.`1`.Archive.Unpacking.Item] = [:]
 
             init(folder: File.Path, folded: Bool) {
                 self.folder = folder
@@ -50,18 +50,18 @@
         mutating func take(_ taken: [ISO.`21320`.`1`.Archive.Unpacking.Item]) throws(Failure) {
             items = taken
             index = [:]
-            for (position, item) in items.enumerated() {
-                if let other = index.updateValue(position, forKey: key(item.components)) {
-                    throw .duplicate(items[other].entry.path, item.entry.path)
+            for item in items {
+                if let other = index.updateValue(item, forKey: key(item.components)) {
+                    throw .duplicate(other.entry.path, item.entry.path)
                 }
             }
             for item in items {
-                for length in 1..<max(1, item.components.count) {
+                for length in item.components.indices.dropFirst() {
                     guard let other = index[key(item.components.prefix(length))] else { continue }
-                    switch items[other].kind {
+                    switch other.kind {
                     case .directory: continue
                     case .symbolicLink: throw .throughLink(item.entry.path)
-                    default: throw .duplicate(items[other].entry.path, item.entry.path)
+                    default: throw .duplicate(other.entry.path, item.entry.path)
                     }
                 }
             }
@@ -82,7 +82,7 @@
             _ existing: ISO.`21320`.`1`.Archive.Unpacking.Existing
         ) throws(Failure) -> Bool {
             let name = item.entry.path
-            for length in 1..<max(1, item.components.count) {
+            for length in item.components.indices.dropFirst() {
                 let ancestor = try path(item.components.prefix(length), of: name)
                 guard let info = try found(at: ancestor) else { return true }
                 switch info.type {
@@ -118,11 +118,12 @@
                     guard stack.popLast() != nil else { throw .link(name) }
                     continue
                 }
-                stack.append(part)
-                guard let target = try link(at: stack, name) else { continue }
+                guard let target = try link(at: stack + [part], name) else {
+                    stack.append(part)
+                    continue
+                }
                 hops += 1
                 guard hops <= 40 else { throw .link(name) }
-                stack.removeLast()
                 pending = ArraySlice(try parts(of: target, name) + pending)
             }
         }
@@ -141,8 +142,8 @@
         }
 
         private func link(at components: [Swift.String], _ name: ISO.`21320`.`1`.Name) throws(Failure) -> Swift.String? {
-            if let position = index[key(components)] {
-                return items[position].kind == .symbolicLink ? items[position].target : nil
+            if let item = index[key(components)] {
+                return item.kind == .symbolicLink ? item.target : nil
             }
             let current: File.Path
             let info: File.System.Metadata.Info?

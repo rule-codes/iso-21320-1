@@ -30,12 +30,17 @@
                     return .failure(.seek(error))
                 }
                 do throws(Kernel.IO.Read.Error) {
-                    return .success(try handle.read(count: Cardinal(UInt(capacity))))
+                    return .success(try handle.read(count: Cardinal(UInt(clamping: capacity))))
                 } catch {
                     return .failure(.read(error))
                 }
             }
-            for byte in try result.get() { output.append(byte) }
+            switch result {
+            case .success(let bytes):
+                for byte in bytes where !output.isFull { output.append(byte) }
+
+            case .failure(let error): throw error
+            }
         }
     }
 #endif

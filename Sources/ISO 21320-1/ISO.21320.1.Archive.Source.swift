@@ -37,7 +37,7 @@ extension ISO.`21320`.`1`.Archive.Source {
         _ entry: ISO.`21320`.`1`.Archive.Directory.Entry,
         limit: Cardinal = .max
     ) async throws(ISO.`21320`.`1`.Archive.Failure<Fault, Never>) -> Reader {
-        guard Cardinal(UInt(entry.size)) <= limit else { throw .directory(.limit(path: entry.path, size: entry.size)) }
+        guard Cardinal(UInt(clamping: entry.size)) <= limit else { throw .directory(.limit(path: entry.path, size: entry.size)) }
         return Reader(self, ISO.`21320`.`1`.Archive.Directory.Contents(entry, in: try await local(entry).data))
     }
 
@@ -45,21 +45,29 @@ extension ISO.`21320`.`1`.Archive.Source {
         _ entry: ISO.`21320`.`1`.Archive.Directory.Entry
     ) async throws(ISO.`21320`.`1`.Archive.Failure<Fault, Never>) -> (fields: [ISO.`21320`.`1`.Field], data: Range<Int>) {
         typealias Directory = ISO.`21320`.`1`.Archive.Directory
-        let start = entry.record.offset
-        let fixed = try await bytes(at: start, count: Directory.length.local)
+        let fixed = try await bytes(at: entry.record.offset, count: Directory.length.local)
         let length: Int
         do throws(Directory.Error) { length = try Directory.headerLength(in: fixed) } catch { throw .directory(error) }
-        let header = try await bytes(at: start, count: length)
+        let header = try await bytes(at: entry.record.offset, count: length)
         do throws(Directory.Error) {
-            return (try entry.check(header), try entry.data(after: length, in: count))
+            return (try entry.check(header[...]), try entry.data(after: length, in: count))
         } catch {
             throw .directory(error)
         }
     }
 
     func bytes(at start: Int, count: Int) async throws(ISO.`21320`.`1`.Archive.Failure<Fault, Never>) -> [Byte] {
-        guard start <= self.count, count <= self.count - start else { throw .directory(.truncated) }
-        return try await Self.bytes(in: start..<start + count, fill)
+        let range: Range<Int>
+        do throws(ISO.`21320`.`1`.Archive.Directory.Error) {
+            range = try ISO.`21320`.`1`.Archive.Directory.range(at: start, count: count, in: 0..<max(0, self.count))
+        } catch {
+            throw .directory(error)
+        }
+        return try await bytes(in: range)
+    }
+
+    func bytes(in range: Range<Int>) async throws(ISO.`21320`.`1`.Archive.Failure<Fault, Never>) -> [Byte] {
+        try await Self.bytes(in: range, fill)
     }
 
     static func bytes(
@@ -72,7 +80,7 @@ extension ISO.`21320`.`1`.Archive.Source {
                 var before = -1
                 while !output.isFull, output.count > before {
                     before = output.count
-                    try await fill(range.lowerBound + before, &output)
+                    try await fill(range.dropFirst(before).lowerBound, &output)
                 }
             }.bytes
         } catch {

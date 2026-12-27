@@ -19,8 +19,8 @@
     extension ISO.`21320`.`1`.Archive.Packing.Contents: Stream.Reader {
 
         mutating func read(into output: inout OutputSpan<Byte>) async throws(Kernel.IO.Read.Error) -> Void? {
-            let bytes = try handle.read(count: Cardinal(UInt(output.freeCapacity)))
-            for byte in bytes { output.append(byte) }
+            let bytes = try handle.read(count: Cardinal(UInt(clamping: output.freeCapacity)))
+            for byte in bytes where !output.isFull { output.append(byte) }
             return bytes.isEmpty ? () : nil
         }
 

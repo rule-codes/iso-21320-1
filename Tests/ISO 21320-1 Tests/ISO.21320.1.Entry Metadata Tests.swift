@@ -133,10 +133,10 @@ extension `ISO.21320.1.Entry Metadata Tests`.Test.Unit {
         )
         var output: [UInt8] = []
         record.writeCentral(to: &output)
-        var position = 0
-        let read = try Tests.Directory.record(in: output.map(Byte.init(bitPattern:)), at: &position)
+        var rest = output.map(Byte.init(bitPattern:))[...]
+        let read = try Tests.Directory.record(in: &rest)
         #expect(read == record)
-        #expect(position == output.count)
+        #expect(rest.isEmpty)
         #expect(Array(output[20..<28]) == [UInt8](repeating: 0xFF, count: 8))
     }
 

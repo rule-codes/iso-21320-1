@@ -59,15 +59,15 @@
         private func judge(
             _ limits: ISO.`21320`.`1`.Archive.Unpacking.Limits
         ) throws(ISO.`21320`.`1`.Archive.Unpacking.Error<Fault>) {
-            let count = Cardinal(UInt(entries.count))
+            let count = Cardinal(UInt(clamping: entries.count))
             guard count <= limits.entries else { throw .entries(count) }
             var total: UInt = 0
             for entry in entries {
-                let (sum, overflow) = total.addingReportingOverflow(UInt(entry.size))
+                let (sum, overflow) = total.addingReportingOverflow(UInt(clamping: entry.size))
                 total = overflow ? .max : sum
                 guard Cardinal(total) <= limits.size else { throw .size(Cardinal(total)) }
-                let ratio = Cardinal(UInt(entry.size / max(1, entry.compressedSize)))
-                if Cardinal(UInt(entry.size)) > limits.exempt, ratio >= limits.ratio { throw .ratio(entry.path) }
+                let ratio = Cardinal(UInt(clamping: entry.size / max(1, entry.compressedSize)))
+                if Cardinal(UInt(clamping: entry.size)) > limits.exempt, ratio >= limits.ratio { throw .ratio(entry.path) }
             }
         }
 

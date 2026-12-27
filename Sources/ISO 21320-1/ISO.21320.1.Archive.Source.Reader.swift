@@ -34,7 +34,7 @@ extension ISO.`21320`.`1`.Archive.Source.Reader: Stream.Reader {
                 do throws(ISO.`21320`.`1`.Archive.Directory.Error) { try contents.finish() } catch { throw .directory(error) }
                 return ()
             }
-            let bytes = try await source.bytes(at: range.lowerBound, count: range.count)
+            let bytes = try await source.bytes(in: range)
             ready.removeAll(keepingCapacity: true)
             given = 0
             do throws(ISO.`21320`.`1`.Archive.Directory.Error) { try contents.take(bytes, into: &ready) } catch {
@@ -43,9 +43,11 @@ extension ISO.`21320`.`1`.Archive.Source.Reader: Stream.Reader {
                 throw .directory(error)
             }
         }
-        let count = min(output.freeCapacity, ready.count - given)
-        for index in given..<given + count { output.append(ready[index]) }
-        given += count
+        for byte in ready.dropFirst(given) {
+            guard !output.isFull else { break }
+            output.append(byte)
+            given += 1
+        }
         return nil
     }
 

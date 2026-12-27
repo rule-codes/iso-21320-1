@@ -47,7 +47,7 @@ extension ISO.`21320`.`1`.Archive {
         } catch {
             throw .archive(error)
         }
-        let data = directory.bytes[local.data].map(\.underlying)
+        let data = ISO.`21320`.`1`.Archive.Directory.slice(of: directory.bytes, in: local.data).map(\.underlying)
         entries.append(Entry(record: entry.record.copied, fields: local.fields, data: data))
     }
 
@@ -64,8 +64,9 @@ extension ISO.`21320`.`1`.Archive {
             layout.place(entry.record, fields: entry.fields, in: &output)
             output.append(contentsOf: entry.data)
         }
+        let start = output.count
         for record in layout.records { record.writeCentral(to: &output) }
-        layout.end(size: output.count - layout.offset).write(comment: comment.map(\.underlying), to: &output)
+        layout.end(size: output.count - start).write(comment: comment.map(\.underlying), to: &output)
         return output
     }
 

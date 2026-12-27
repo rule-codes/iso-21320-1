@@ -42,11 +42,11 @@ extension ISO.`21320`.`1`.Timestamp {
     }
 
     public var date: UInt16 {
-        let year = Int(moment.date.year) - Self.years.lowerBound
-        return UInt16(year << 9 | Int(moment.date.month) << 5 | Int(moment.date.day))
+        let year = Int(moment.date.year) &- 1980
+        return UInt16(clamping: year << 9 | Int(moment.date.month) << 5 | Int(moment.date.day))
     }
 
     public var time: UInt16 {
-        UInt16(moment.hour.value << 11 | moment.minute.value << 5 | moment.second.value / 2)
+        UInt16(clamping: moment.hour.value << 11 | moment.minute.value << 5 | moment.second.value / 2)
     }
 }

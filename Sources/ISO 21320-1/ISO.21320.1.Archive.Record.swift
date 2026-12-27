@@ -27,7 +27,7 @@ extension ISO.`21320`.`1`.Archive.Record {
 
     static let deferred: UInt16 = 0x0008
 
-    static func isWide(_ number: Int) -> Bool { UInt64(number) >= UInt64(UInt32.max) }
+    static func isWide(_ number: Int) -> Bool { UInt64(clamping: number) >= UInt64(UInt32.max) }
 
     var isWide: Bool { [size, compressed, offset].contains(where: Self.isWide) }
 
@@ -44,8 +44,8 @@ extension ISO.`21320`.`1`.Archive.Record {
         var extra: [UInt8] = []
         if !wide.isEmpty {
             extra.append(little: ISO.`21320`.`1`.Field.zip64)
-            extra.append(little: UInt16(wide.count * 8))
-            for value in wide { extra.append(little: UInt64(value)) }
+            extra.append(little: UInt16(clamping: wide.count &* 8))
+            for value in wide { extra.append(little: UInt64(clamping: value)) }
         }
         for field in fields {
             extra.append(little: field.identifier)
@@ -68,7 +68,7 @@ extension ISO.`21320`.`1`.Archive.Record {
 
     static func check(_ fields: [ISO.`21320`.`1`.Field]) throws(ISO.`21320`.`1`.Archive.Error) {
         let wide = 4 + 3 * 8
-        let length = fields.reduce(wide) { $0 + 4 + $1.bytes.count }
+        let length = fields.reduce(wide) { $0 &+ 4 &+ $1.bytes.count }
         guard length <= Int(UInt16.max) else { throw .fields(length: length) }
     }
 
@@ -83,10 +83,10 @@ extension ISO.`21320`.`1`.Archive.Record {
         output.append(little: time)
         output.append(little: date)
         output.append(little: checksum)
-        output.append(little: wide ? .max : UInt32(compressed))
-        output.append(little: wide ? .max : UInt32(size))
-        output.append(little: UInt16(name.count))
-        output.append(little: UInt16(extra.count))
+        output.append(little: wide ? .max : UInt32(clamping: compressed))
+        output.append(little: wide ? .max : UInt32(clamping: size))
+        output.append(little: UInt16(clamping: name.count))
+        output.append(little: UInt16(clamping: extra.count))
         output.append(contentsOf: name.lazy.map(\.underlying))
         output.append(contentsOf: extra)
     }
@@ -104,9 +104,9 @@ extension ISO.`21320`.`1`.Archive.Record {
         output.append(little: checksum)
         output.append(little: UInt32(clamping: compressed))
         output.append(little: UInt32(clamping: size))
-        output.append(little: UInt16(name.count))
-        output.append(little: UInt16(extra.count))
-        output.append(little: UInt16(comment.count))
+        output.append(little: UInt16(clamping: name.count))
+        output.append(little: UInt16(clamping: extra.count))
+        output.append(little: UInt16(clamping: comment.count))
         output.append(little: UInt16(0))
         output.append(little: hints)
         output.append(little: attributes)
@@ -171,7 +171,7 @@ extension ISO.`21320`.`1`.Archive.Record {
     func writeDescriptor(to output: inout [UInt8]) {
         output.append(little: ISO.`21320`.`1`.Archive.Directory.signature.descriptor)
         output.append(little: checksum)
-        output.append(little: UInt64(compressed))
-        output.append(little: UInt64(size))
+        output.append(little: UInt64(clamping: compressed))
+        output.append(little: UInt64(clamping: size))
     }
 }

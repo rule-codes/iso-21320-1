@@ -17,7 +17,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
 
     public init(_ bytes: [Byte]) throws(ISO.`21320`.`1`.Archive.Directory.Error) {
         var listing = Listing(count: bytes.count)
-        while let range = listing.wanted { try listing.take(Array(bytes[range])) }
+        while let range = listing.wanted { try listing.take(Self.slice(of: bytes, in: range)) }
         self.init(entries: listing.entries, comment: listing.comment, bytes: bytes)
         for entry in entries { _ = try local(entry) }
     }
@@ -26,10 +26,10 @@ extension ISO.`21320`.`1`.Archive.Directory {
         _ entry: ISO.`21320`.`1`.Archive.Directory.Entry,
         limit: Cardinal = .max
     ) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> [Byte] {
-        guard Cardinal(UInt(entry.size)) <= limit else { throw .limit(path: entry.path, size: entry.size) }
+        guard Cardinal(UInt(clamping: entry.size)) <= limit else { throw .limit(path: entry.path, size: entry.size) }
         var contents = Contents(entry, in: try local(entry).data)
         var data: [Byte] = []
-        while let range = contents.wanted { try contents.take(Array(bytes[range]), into: &data) }
+        while let range = contents.wanted { try contents.take(Self.slice(of: bytes, in: range), into: &data) }
         try contents.finish()
         return data
     }
@@ -40,18 +40,18 @@ extension ISO.`21320`.`1`.Archive.Directory {
     func local(
         _ entry: ISO.`21320`.`1`.Archive.Directory.Entry
     ) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> (fields: [ISO.`21320`.`1`.Field], data: Range<Int>) {
-        let fixed = try Self.slice(of: bytes, at: entry.record.offset, count: Self.length.local)
+        let whole = bytes.indices
+        let fixed = Self.slice(of: bytes, in: try Self.range(at: entry.record.offset, count: Self.length.local, in: whole))
         let length = try Self.headerLength(in: fixed)
-        let header = try Self.slice(of: bytes, at: entry.record.offset, count: length)
-        return (try entry.check(header), try entry.data(after: length, in: bytes.count))
+        let header = Self.slice(of: bytes, in: try Self.range(at: entry.record.offset, count: length, in: whole))
+        return (try entry.check(header[...]), try entry.data(after: length, in: bytes.count))
     }
 
     // SOURCE: PKWARE APPNOTE 4.4.4 and 4.4.5: bit 0 marks encryption; the numbers of the methods.
     static func entry(
-        in bytes: [Byte],
-        at position: inout Int
+        in bytes: inout ArraySlice<Byte>
     ) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> ISO.`21320`.`1`.Archive.Directory.Entry {
-        let record = try Self.record(in: bytes, at: &position)
+        let record = try Self.record(in: &bytes)
         let path = ISO.`21320`.`1`.Name(try text(record.name))
         guard record.flags & 1 == 0 else { throw .encrypted(path: path) }
         guard let compression = ISO.`21320`.`1`.Compression.Method(rawValue: record.method) else {

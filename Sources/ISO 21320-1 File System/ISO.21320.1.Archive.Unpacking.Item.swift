@@ -45,7 +45,7 @@
         static func isDrive(_ component: Swift.String) -> Bool {
             let units = Array(component.utf8.prefix(2))
             guard units.count == 2, units[1] == UInt8(ascii: ":") else { return false }
-            return (UInt8(ascii: "a")...UInt8(ascii: "z")).contains(units[0] | 0x20)
+            return (0x61...0x7A).contains(units[0] | 0x20)
         }
 
         var modified: Time.Instant? {

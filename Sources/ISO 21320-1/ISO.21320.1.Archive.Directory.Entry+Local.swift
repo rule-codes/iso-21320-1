@@ -4,25 +4,21 @@ extension ISO.`21320`.`1`.Archive.Directory.Entry {
 
     // SOURCE: PKWARE APPNOTE 4.4.4, bit 3: a local header may state zero checksum and sizes.
     func check(
-        _ header: [Byte]
+        _ header: ArraySlice<Byte>
     ) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> [ISO.`21320`.`1`.Field] {
         typealias Directory = ISO.`21320`.`1`.Archive.Directory
         func contradiction(_ header: Directory.Header) -> Directory.Error { .contradiction(path: path, header: header) }
         let flags: UInt16 = try Directory.field(in: header, at: 6)
         let nameLength: UInt16 = try Directory.field(in: header, at: 26)
-        let extra = Directory.length.local + Int(nameLength)
-        let name = try Directory.slice(of: header, at: Directory.length.local, count: Int(nameLength))
-        guard name == record.name else { throw contradiction(.name) }
+        var extra = header.dropFirst(Directory.length.local)
+        guard try Directory.take(Int(nameLength), from: &extra).elementsEqual(record.name) else { throw contradiction(.name) }
         guard flags & 0x0809 == record.flags & 0x0809 else { throw contradiction(.flags) }
         guard try Directory.field(in: header, at: 8) == record.method else { throw contradiction(.method) }
         guard try Directory.field(in: header, at: 10) == record.time,
             try Directory.field(in: header, at: 12) == record.date
         else { throw contradiction(.timestamp) }
 
-        let fields = try Directory.fields(
-            try Directory.slice(of: header, at: extra, count: header.count - extra),
-            path: path
-        )
+        let fields = try Directory.fields(extra, path: path)
         let checksum: UInt32 = try Directory.field(in: header, at: 14)
         let narrow: (compressed: UInt32, size: UInt32) = (
             try Directory.field(in: header, at: 18), try Directory.field(in: header, at: 22)
@@ -40,8 +36,7 @@ extension ISO.`21320`.`1`.Archive.Directory.Entry {
     }
 
     func data(after header: Int, in count: Int) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> Range<Int> {
-        let start = record.offset + header
-        guard record.compressed <= count - start else { throw .truncated }
-        return start..<start + record.compressed
+        let rest = (0..<max(0, count)).dropFirst(max(0, record.offset)).dropFirst(max(0, header))
+        return try ISO.`21320`.`1`.Archive.Directory.range(at: 0, count: record.compressed, in: rest)
     }
 }
