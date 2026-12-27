@@ -6,6 +6,8 @@ final class Trace: Sendable {
     struct State {
         var bytes: [Byte] = []
         var reads: [Range<Int>] = []
+        var writes: [Int] = []
+        var isClosed = false
     }
 
     // SAFETY: The test and the stream it handed over share this state, and a stream may write from any task.
@@ -14,6 +16,10 @@ final class Trace: Sendable {
     var bytes: [Byte] { state.withLock { $0.bytes } }
 
     var reads: [Range<Int>] { state.withLock { $0.reads } }
+
+    var writes: [Int] { state.withLock { $0.writes } }
+
+    var isClosed: Bool { state.withLock { $0.isClosed } }
 
     func forget() { state.withLock { $0 = State() } }
 }
@@ -47,10 +53,13 @@ struct Appended: Stream.Writer {
     mutating func write(_ piece: Span<Byte>) async throws(Fault) {
         guard allowed > 0 else { throw .refused }
         allowed -= 1
-        trace.state.withLock { state in for index in piece.indices { state.bytes.append(piece[index]) } }
+        trace.state.withLock { state in
+            state.writes.append(piece.count)
+            for index in piece.indices { state.bytes.append(piece[index]) }
+        }
     }
 
     consuming func finish(_ piece: Span<Byte>, _ end: Void) async throws(Fault) { try await write(piece) }
 
-    consuming func close() async {}
+    consuming func close() async { trace.state.withLock { $0.isClosed = true } }
 }

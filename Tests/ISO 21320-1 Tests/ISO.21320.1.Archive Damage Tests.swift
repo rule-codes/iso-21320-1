@@ -323,4 +323,136 @@ struct `ISO.21320.1.Archive Damage Tests` {
 
         #expect([-1, 0, 1, 2, .max].map { Archive.Directory.integer(in: bytes, at: $0) as UInt16? } == [nil, 0x0201, 0x0302, nil, nil])
     }
+
+    @Test
+    func `a field or a range past the end is refused, and an empty range at the end is not`() throws {
+        #expect(throws: Archive.Directory.Error.truncated) { try Archive.Directory.field(in: [], at: 0) as UInt16 }
+        #expect(throws: Archive.Directory.Error.truncated) { try Archive.Directory.range(at: 6, count: 0, in: 0..<5) }
+        #expect(try Archive.Directory.range(at: 5, count: 0, in: 0..<5) == 5..<5)
+    }
+
+    @Test
+    func `a disk number that defers alone leads to the 64-bit end record`() throws {
+        let wide = `ISO.21320.1.Fixtures`.stream
+        let end = try #require(Archive.Directory.ends(in: wide).last)
+
+        #expect(try Archive.Directory(Self.patched(wide, [end + 4: [255, 255]])).entries.count == 1)
+    }
+
+    @Test
+    func `a deflate block of a type that does not exist is refused where it is read`() async throws {
+        let record = try Self.record("a", [7], method: 8)
+        let bytes = Self.archive(record, [7], local: [])
+
+        #expect(throws: Archive.Directory.Error.deflate(.invalidBlockType(Byte(bitPattern: 3)))) {
+            let directory = try Archive.Directory(bytes)
+            _ = try directory.read(directory.entries[0])
+        }
+    }
+
+    @Test
+    func `a record states the version its sizes, its method and its name need`() throws {
+        let version = { (change: (inout Archive.Record) -> Void) in
+            var record = try Self.record("a", [0x78])
+            change(&record)
+            var output: [UInt8] = []
+            record.writeLocal(fields: [], to: &output)
+            return output[4]
+        }
+
+        #expect(try version { _ in } == 10)
+        #expect(try version { $0.method = 8 } == 20)
+        #expect(try version { $0.name.append(Byte(bitPattern: 0x2F)) } == 20)
+        #expect(try version { $0.flags = 8 } == 45)
+        #expect(try version { $0.size = Int(UInt32.max) } == 45)
+        #expect(try version { $0.offset = Int(UInt32.max) } == 45)
+        #expect(try version { $0.offset = Int(UInt32.max) - 1 } == 10)
+    }
+
+    @Test
+    func `a data descriptor is its signature, the checksum and both sizes in 64 bits`() throws {
+        var record = try Self.record("a", [0x78])
+        record.checksum = 0x0403_0201
+        record.compressed = 5
+        record.size = 6
+        var output: [UInt8] = []
+
+        record.writeDescriptor(to: &output)
+
+        #expect(output == [0x50, 0x4B, 7, 8, 1, 2, 3, 4, 5, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0])
+    }
+
+    private static func archive(_ record: Archive.Record, _ data: [UInt8], local: [ISO.`21320`.`1`.Field]) -> [Byte] {
+        var output: [UInt8] = []
+        record.writeLocal(fields: local, to: &output)
+        output += data
+        let start = output.count
+        record.writeCentral(to: &output)
+        Archive.End(count: 1, size: output.count - start, offset: start).write(comment: [], to: &output)
+        return output.map(Byte.init(bitPattern:))
+    }
+
+    @Test
+    func `an entry whose local fields leave no room is not copied`() async throws {
+        let field = ISO.`21320`.`1`.Field(identifier: 0x7777, bytes: [Byte](repeating: Byte(bitPattern: 0), count: 65_520))
+        let bytes = Self.archive(try Self.record("a", [0x78]), [0x78], local: [field])
+        let directory = try Archive.Directory(bytes)
+        let source = try await `ISO.21320.1.Archive Pieces Tests`.source(bytes)
+        var archive = Archive()
+        var writer = Archive.Writer(Appended(trace: Trace()))
+
+        #expect(throws: Archive.Failure<Never, Never>.archive(.fields(length: 65_552))) {
+            try archive.copy(directory.entries[0], from: directory)
+        }
+        await #expect(throws: Archive.Failure<Fault, Fault>.archive(.fields(length: 65_552))) {
+            try await writer.copy(source.entries[0], from: source)
+        }
+    }
+
+    @Test
+    func `a broken archive takes no copy, and one that cannot end closes its destination`() async throws {
+        let source = try await `ISO.21320.1.Archive Pieces Tests`.source(try Self.one())
+        let trace = Trace()
+        var writer = Archive.Writer(Appended(trace: trace, allowed: 0))
+
+        await #expect(throws: Archive.Failure<Never, Fault>.destination(.refused)) { try await writer.add(path: "x", data: []) }
+        await #expect(throws: Archive.Failure<Fault, Fault>.archive(.unfinished)) {
+            try await writer.copy(source.entries[0], from: source)
+        }
+        #expect(!trace.isClosed)
+        do throws(Archive.Failure<Never, Fault>) {
+            try await writer.finish()
+            Issue.record("a broken archive was finished")
+        } catch {
+            #expect(error == .archive(.unfinished))
+        }
+        #expect(trace.isClosed)
+    }
+
+    @Test
+    func `a comment over 65,535 bytes does not end an archive`() async throws {
+        let trace = Trace()
+        do throws(Archive.Failure<Never, Fault>) {
+            try await Archive.Writer(Appended(trace: trace)).finish(comment: [Byte](repeating: Byte(bitPattern: 0), count: 65_536))
+            Issue.record("the archive was finished")
+        } catch {
+            #expect(error == .archive(.comment(length: 65_536)))
+        }
+        #expect(trace.isClosed)
+    }
+
+    @Test(arguments: [(Int.max, [65_536, 22]), (1024, [])])
+    func `a directory is written once it fills a piece, and a refusal closes the destination`(allowed: Int, sizes: [Int]) async throws {
+        let trace = Trace()
+        var writer = Archive.Writer(Appended(trace: trace, allowed: allowed))
+        let metadata = ISO.`21320`.`1`.Metadata(timestamp: try ISO.`21320`.`1`.Timestamp(date: 0x0021, time: 0))
+        for number in 0..<1024 {
+            try await writer.add(path: ISO.`21320`.`1`.Name("a-name-of-18-\(10_000 + number)"), data: [], metadata: metadata)
+        }
+        trace.forget()
+        do throws(Archive.Failure<Never, Fault>) { try await writer.finish() } catch { #expect(error == .destination(.refused)) }
+
+        #expect(trace.writes == sizes)
+        #expect(trace.isClosed == sizes.isEmpty)
+    }
 }

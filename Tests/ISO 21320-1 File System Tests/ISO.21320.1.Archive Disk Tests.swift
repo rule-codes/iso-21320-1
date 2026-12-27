@@ -446,5 +446,27 @@
                 #expect(try Tests.info(Tests.child(out, "a")).permissions == Tests.info(Tests.child(directory.path, "new")).permissions)
             }
         }
+
+        @Test func `a folder folds case where a name is found in the other case`() async throws {
+            try await File.Directory.temporary { directory in
+                let bytes = try Self.bytes([Self.entry("a")])
+                let source = try await Archive.Source<Fault>(count: Cardinal(UInt(bytes.count))) { position, output throws(Fault) in
+                    for byte in bytes.dropFirst(position).prefix(output.freeCapacity) { output.append(byte) }
+                }
+                try Tests.shell("mkdir '\(directory.path)/PROBE-A'")
+
+                #expect(try source.isFolding(directory.path, probe: "probe"))
+                #if os(Linux)
+                    #expect(try !source.isFolding(directory.path, probe: "other"))
+                #endif
+                #expect(try Tests.names(directory.path) == ["PROBE-A"])
+                do throws(Archive.Unpacking.Error<Fault>) {
+                    _ = try source.isFolding(directory.path, probe: "no/name")
+                    Issue.record("a path was taken for a name")
+                } catch {
+                    #expect(Self.label(error) == "name")
+                }
+            }
+        }
     }
 #endif

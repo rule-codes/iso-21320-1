@@ -45,7 +45,7 @@
                 switch options.names {
                 case .exact: false
                 case .folded: true
-                case .detected: try isFolding(folder)
+                case .detected: try isFolding(folder, probe: ".iso-21320-probe-\(UInt64.random(in: .min ... .max))")
                 }
             var plan = ISO.`21320`.`1`.Archive.Unpacking.Plan<Fault>(folder: folder, folded: folded)
             try plan.take(items)
@@ -109,10 +109,10 @@
             return target
         }
 
-        private func isFolding(
-            _ folder: File.Path
+        func isFolding(
+            _ folder: File.Path,
+            probe stem: Swift.String
         ) throws(ISO.`21320`.`1`.Archive.Unpacking.Error<Fault>) -> Bool {
-            let stem = ".iso-21320-probe-\(UInt64.random(in: .min ... .max))"
             let probe: File.Path
             let other: File.Path
             do throws(File.Path.Component.Error) {
