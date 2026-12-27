@@ -119,7 +119,7 @@
                 probe = folder / (try File.Path.Component(stem + "-a"))
                 other = folder / (try File.Path.Component(stem.uppercased() + "-A"))
             } catch {
-                preconditionFailure("the probe's name is one component")
+                throw .name(ISO.`21320`.`1`.Name(stem))
             }
             do throws(File.System.Create.Directory.Error) {
                 try File.System.Create.Directory.create(at: probe)

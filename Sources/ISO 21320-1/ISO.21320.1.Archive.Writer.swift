@@ -32,6 +32,19 @@ extension ISO.`21320`.`1`.Archive.Writer where Destination: ~Copyable {
         compression: ISO.`21320`.`1`.Compression.Setting = .enabled,
         metadata: ISO.`21320`.`1`.Metadata? = nil
     ) async throws(ISO.`21320`.`1`.Archive.Failure<Never, Destination.Failure>) {
+        do throws(ISO.`21320`.`1`.Archive.Interruption<Never, Destination.Failure>) {
+            try await append(path: path, data: data, compression: compression, metadata: metadata)
+        } catch {
+            throw ISO.`21320`.`1`.Archive.Failure(error)
+        }
+    }
+
+    package mutating func append(
+        path: ISO.`21320`.`1`.Name,
+        data: [UInt8],
+        compression: ISO.`21320`.`1`.Compression.Setting,
+        metadata: ISO.`21320`.`1`.Metadata?
+    ) async throws(ISO.`21320`.`1`.Archive.Interruption<Never, Destination.Failure>) {
         let entry: ISO.`21320`.`1`.Archive.Entry
         do throws(ISO.`21320`.`1`.Archive.Error) {
             try check()
@@ -54,6 +67,19 @@ extension ISO.`21320`.`1`.Archive.Writer where Destination: ~Copyable {
         compression: ISO.`21320`.`1`.Compression.Setting = .enabled,
         metadata: ISO.`21320`.`1`.Metadata? = nil
     ) async throws(ISO.`21320`.`1`.Archive.Failure<Reader.Failure, Destination.Failure>) {
+        do throws(ISO.`21320`.`1`.Archive.Interruption<Reader.Failure, Destination.Failure>) {
+            try await append(path: path, from: &reader, compression: compression, metadata: metadata)
+        } catch {
+            throw ISO.`21320`.`1`.Archive.Failure(error)
+        }
+    }
+
+    package mutating func append<Reader: Stream.Reader & ~Copyable>(
+        path: ISO.`21320`.`1`.Name,
+        from reader: inout Reader,
+        compression: ISO.`21320`.`1`.Compression.Setting,
+        metadata: ISO.`21320`.`1`.Metadata?
+    ) async throws(ISO.`21320`.`1`.Archive.Interruption<Reader.Failure, Destination.Failure>) {
         var record: ISO.`21320`.`1`.Archive.Record
         do throws(ISO.`21320`.`1`.Archive.Error) {
             try check()
@@ -126,6 +152,14 @@ extension ISO.`21320`.`1`.Archive.Writer where Destination: ~Copyable {
     public consuming func finish(
         comment: [Byte] = []
     ) async throws(ISO.`21320`.`1`.Archive.Failure<Never, Destination.Failure>) {
+        do throws(ISO.`21320`.`1`.Archive.Interruption<Never, Destination.Failure>) { try await end(comment: comment) } catch {
+            throw ISO.`21320`.`1`.Archive.Failure(error)
+        }
+    }
+
+    package consuming func end(
+        comment: [Byte]
+    ) async throws(ISO.`21320`.`1`.Archive.Interruption<Never, Destination.Failure>) {
         do throws(ISO.`21320`.`1`.Archive.Error) {
             try check()
             try ISO.`21320`.`1`.Archive.check(comment: comment)

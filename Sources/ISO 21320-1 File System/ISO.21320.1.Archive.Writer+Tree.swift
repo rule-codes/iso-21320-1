@@ -55,13 +55,12 @@
             as name: ISO.`21320`.`1`.Name,
             metadata: ISO.`21320`.`1`.Metadata
         ) async throws(ISO.`21320`.`1`.Archive.Packing.Error<Destination.Failure>) {
-            do throws(ISO.`21320`.`1`.Archive.Failure<Never, Destination.Failure>) {
-                try await add(path: name, data: data, compression: .disabled, metadata: metadata)
+            do throws(ISO.`21320`.`1`.Archive.Interruption<Never, Destination.Failure>) {
+                try await append(path: name, data: data, compression: .disabled, metadata: metadata)
             } catch {
                 switch error {
                 case .destination(let error): throw .destination(error)
                 case .archive(let error): throw .archive(error)
-                case .directory: preconditionFailure("adding reads no archive")
                 }
             }
         }
@@ -79,14 +78,13 @@
                 throw .open(path, error)
             }
             var reader = ISO.`21320`.`1`.Archive.Packing.Contents(handle)
-            do throws(ISO.`21320`.`1`.Archive.Failure<Kernel.IO.Read.Error, Destination.Failure>) {
-                try await add(path: name, from: &reader, compression: compression, metadata: metadata)
+            do throws(ISO.`21320`.`1`.Archive.Interruption<Kernel.IO.Read.Error, Destination.Failure>) {
+                try await append(path: name, from: &reader, compression: compression, metadata: metadata)
             } catch {
                 switch error {
                 case .source(let error): throw .read(path, error)
                 case .destination(let error): throw .destination(error)
                 case .archive(let error): throw .archive(error)
-                case .directory: preconditionFailure("adding reads no archive")
                 }
             }
             await reader.close()

@@ -41,13 +41,12 @@
                 await writer.close()
                 throw error
             }
-            do throws(Failure<Never, File.System.Write.Streaming.Error>) {
-                try await writer.finish()
+            do throws(Interruption<Never, File.System.Write.Streaming.Error>) {
+                try await writer.end(comment: [])
             } catch {
                 switch error {
                 case .destination(let error): throw .destination(error)
                 case .archive(let error): throw .archive(error)
-                case .directory: preconditionFailure("finishing reads no archive")
                 }
             }
             return names
