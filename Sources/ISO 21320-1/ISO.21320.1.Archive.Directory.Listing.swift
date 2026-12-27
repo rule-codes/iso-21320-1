@@ -34,7 +34,6 @@ extension ISO.`21320`.`1`.Archive.Directory.Listing {
     private var file: Range<Int> { 0..<max(0, count) }
 
     mutating func take(_ bytes: [Byte]) throws(ISO.`21320`.`1`.Archive.Directory.Error) {
-        guard wanted != nil else { return }
         switch step {
         case .short: try takeTail(bytes, isShort: true)
         case .long: try takeTail(bytes, isShort: false)

@@ -1,5 +1,4 @@
 #if FileSystem
-    import Calendar_Gregorian
     import File_System
     import ISO_21320_1
     internal import Path
@@ -18,22 +17,12 @@
     extension ISO.`21320`.`1`.Archive.Packing.Item {
 
         var metadata: ISO.`21320`.`1`.Metadata {
-            get throws(ISO.`21320`.`1`.Archive.Error) {
-                let seconds = info.times.modification.seconds
-                let held = min(max(seconds, 315_532_800), 4_354_819_198)
-                let instant = Time.Instant(secondsSinceUnixEpoch: held - held & 1)
-                let timestamp: ISO.`21320`.`1`.Timestamp
-                do throws(ISO.`21320`.`1`.Timestamp.Error) {
-                    timestamp = try ISO.`21320`.`1`.Timestamp(Calendar.Moment<Calendar.Gregorian.Date>(instant))
-                } catch {
-                    throw .timestamp(error)
-                }
-                return ISO.`21320`.`1`.Metadata(
-                    timestamp: timestamp,
-                    modified: Int32(exactly: seconds).map { _ in Time.Instant(secondsSinceUnixEpoch: seconds) },
-                    mode: ISO.`21320`.`1`.Mode(kind: kind, of: info.permissions)
-                )
-            }
+            let seconds = info.times.modification.seconds
+            return ISO.`21320`.`1`.Metadata(
+                timestamp: ISO.`21320`.`1`.Timestamp(nearest: seconds),
+                modified: Int32(exactly: seconds).map { _ in Time.Instant(secondsSinceUnixEpoch: seconds) },
+                mode: ISO.`21320`.`1`.Mode(kind: kind, of: info.permissions)
+            )
         }
 
         static func all<Destination: Swift.Error>(

@@ -41,6 +41,11 @@ extension ISO.`21320`.`1`.Timestamp {
         try self.init(moment)
     }
 
+    package init(nearest seconds: Int64) {
+        let held = min(max(seconds, 315_532_800), 4_354_819_198)
+        self.moment = Calendar.Moment<Calendar.Gregorian.Date>(secondsSinceEpoch: held & ~1)
+    }
+
     public var date: UInt16 {
         let year = Int(moment.date.year) &- 1980
         return UInt16(clamping: year << 9 | Int(moment.date.month) << 5 | Int(moment.date.day))

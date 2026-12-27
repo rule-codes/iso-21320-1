@@ -27,8 +27,7 @@
             for item in items {
                 guard !Task.isCancelled else { throw .cancelled }
                 let name = ISO.`21320`.`1`.Name(item.name)
-                let metadata: ISO.`21320`.`1`.Metadata
-                do throws(ISO.`21320`.`1`.Archive.Error) { metadata = try item.metadata } catch { throw .archive(error) }
+                let metadata = item.metadata
                 switch item.kind {
                 case .file:
                     try await add(file: item.path, as: name, compression: compression, metadata: metadata)
@@ -58,10 +57,7 @@
             do throws(ISO.`21320`.`1`.Archive.Interruption<Never, Destination.Failure>) {
                 try await append(path: name, data: data, compression: .disabled, metadata: metadata)
             } catch {
-                switch error {
-                case .destination(let error): throw .destination(error)
-                case .archive(let error): throw .archive(error)
-                }
+                throw ISO.`21320`.`1`.Archive.Packing.Error(error)
             }
         }
 
@@ -81,11 +77,7 @@
             do throws(ISO.`21320`.`1`.Archive.Interruption<Kernel.IO.Read.Error, Destination.Failure>) {
                 try await append(path: name, from: &reader, compression: compression, metadata: metadata)
             } catch {
-                switch error {
-                case .source(let error): throw .read(path, error)
-                case .destination(let error): throw .destination(error)
-                case .archive(let error): throw .archive(error)
-                }
+                throw ISO.`21320`.`1`.Archive.Packing.Error(error, reading: path)
             }
             await reader.close()
         }

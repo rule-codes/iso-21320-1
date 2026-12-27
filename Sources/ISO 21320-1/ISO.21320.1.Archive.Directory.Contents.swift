@@ -32,7 +32,6 @@ extension ISO.`21320`.`1`.Archive.Directory.Contents {
         _ bytes: [Byte],
         into output: inout [Byte]
     ) throws(ISO.`21320`.`1`.Archive.Directory.Error) {
-        guard let range = wanted else { return }
         let start = output.count
         do throws(IETF.RFC.`1951`.Error) {
             if try decompressor?.update(bytes, into: &output) == nil { output.append(contentsOf: bytes) }
@@ -42,7 +41,7 @@ extension ISO.`21320`.`1`.Archive.Directory.Contents {
         given &+= output.count - start
         guard given <= entry.size else { throw .size(expected: entry.size, found: given) }
         checksum.update(output.dropFirst(start))
-        rest = rest.dropFirst(range.count)
+        rest = rest.dropFirst(bytes.count)
     }
 
     func finish() throws(ISO.`21320`.`1`.Archive.Directory.Error) {

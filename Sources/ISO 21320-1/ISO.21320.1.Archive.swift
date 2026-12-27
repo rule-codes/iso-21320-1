@@ -78,20 +78,12 @@ extension ISO.`21320`.`1`.Archive {
         }
     }
 
-    static func metadata(
-        for path: ISO.`21320`.`1`.Name
-    ) throws(ISO.`21320`.`1`.Archive.Error) -> ISO.`21320`.`1`.Metadata {
-        let mode =
-            path.namesDirectory
-            ? ISO.`21320`.`1`.Mode(kind: .directory, permissions: 0o755)
-            : ISO.`21320`.`1`.Mode(kind: .file, permissions: 0o644)
-        do throws(ISO.`21320`.`1`.Timestamp.Error) {
-            return ISO.`21320`.`1`.Metadata(
-                timestamp: try ISO.`21320`.`1`.Timestamp(date: 0x0021, time: 0),
-                mode: mode
-            )
-        } catch {
-            throw .timestamp(error)
-        }
+    static func metadata(for path: ISO.`21320`.`1`.Name) -> ISO.`21320`.`1`.Metadata {
+        ISO.`21320`.`1`.Metadata(
+            timestamp: ISO.`21320`.`1`.Timestamp(nearest: 0),
+            mode: path.namesDirectory
+                ? ISO.`21320`.`1`.Mode(kind: .directory, permissions: 0o755)
+                : ISO.`21320`.`1`.Mode(kind: .file, permissions: 0o644)
+        )
     }
 }

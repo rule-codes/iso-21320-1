@@ -44,10 +44,7 @@
             do throws(Interruption<Never, File.System.Write.Streaming.Error>) {
                 try await writer.end(comment: [])
             } catch {
-                switch error {
-                case .destination(let error): throw .destination(error)
-                case .archive(let error): throw .archive(error)
-                }
+                throw Packing.Error(error)
             }
             return names
         }

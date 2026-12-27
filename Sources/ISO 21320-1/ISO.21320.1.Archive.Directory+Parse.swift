@@ -47,10 +47,6 @@ extension ISO.`21320`.`1`.Archive.Directory {
         in bytes: inout ArraySlice<Byte>
     ) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> ISO.`21320`.`1`.Archive.Record {
         let header = bytes
-        let found: UInt32 = try field(in: header, at: 0)
-        guard found == signature.central else {
-            throw .signature(expected: signature.central, found: found)
-        }
         let nameLength: UInt16 = try field(in: header, at: 28)
         let extraLength: UInt16 = try field(in: header, at: 30)
         let commentLength: UInt16 = try field(in: header, at: 32)

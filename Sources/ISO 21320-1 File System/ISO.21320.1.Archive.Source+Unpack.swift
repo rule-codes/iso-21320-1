@@ -194,21 +194,34 @@
             }
         }
 
+        private func writing<Value: ~Copyable>(
+            _ path: File.Path,
+            _ body: () throws(File.System.Write.Streaming.Error) -> Value
+        ) throws(ISO.`21320`.`1`.Archive.Unpacking.Error<Fault>) -> Value {
+            do throws(File.System.Write.Streaming.Error) { return try body() } catch { throw .write(path, error) }
+        }
+
+        #if !os(Windows)
+            private func dating(
+                _ path: File.Path,
+                _ body: () throws(Kernel.File.Times.Error) -> Void
+            ) throws(ISO.`21320`.`1`.Archive.Unpacking.Error<Fault>) {
+                do throws(Kernel.File.Times.Error) { try body() } catch { throw .times(path, error) }
+            }
+        #endif
+
         private func makeFile(
             _ item: ISO.`21320`.`1`.Archive.Unpacking.Item,
             at path: File.Path,
             replaces: Bool
         ) async throws(ISO.`21320`.`1`.Archive.Unpacking.Error<Fault>) {
-            let context: File.System.Write.Streaming.Context
-            do throws(File.System.Write.Streaming.Error) {
-                context = try File.System.Write.Streaming.open(
+            let context = try writing(path) { () throws(File.System.Write.Streaming.Error) -> File.System.Write.Streaming.Context in
+                try File.System.Write.Streaming.open(
                     path: path,
                     options: File.System.Write.Streaming.Options(
                         commit: .atomic(.init(strategy: replaces ? .replaceExisting : .noClobber))
                     )
                 )
-            } catch {
-                throw .write(path, error)
             }
             do throws(ISO.`21320`.`1`.Archive.Unpacking.Error<Fault>) {
                 var contents = try await reader(of: item.entry)
@@ -216,25 +229,19 @@
                 while !isLast {
                     let piece = try await piece(from: &contents)
                     isLast = piece.isLast
-                    do throws(File.System.Write.Streaming.Error) {
+                    try writing(path) { () throws(File.System.Write.Streaming.Error) in
                         try File.System.Write.Streaming.write(chunk: piece.bytes.span, to: context)
-                    } catch {
-                        throw .write(path, error)
                     }
                 }
                 #if !os(Windows)
                     if let modified = item.modified {
-                        do throws(Kernel.File.Times.Error) {
+                        try dating(path) { () throws(Kernel.File.Times.Error) in
                             try Kernel.File.Times.set(access: modified, modification: modified, on: context.descriptor)
-                        } catch {
-                            throw .times(path, error)
                         }
                     }
                 #endif
-                do throws(File.System.Write.Streaming.Error) {
+                try writing(path) { () throws(File.System.Write.Streaming.Error) in
                     try File.System.Write.Streaming.commit(context)
-                } catch {
-                    throw .write(path, error)
                 }
             } catch {
                 File.System.Write.Streaming.cleanup(context)
@@ -268,15 +275,13 @@
             }
             #if !os(Windows)
                 if let modified = item.modified {
-                    do throws(Kernel.File.Times.Error) {
+                    try dating(path) { () throws(Kernel.File.Times.Error) in
                         try Kernel.File.Times.set(
                             access: modified,
                             modification: modified,
                             at: path.view,
                             symbolicLink: .unfollowed
                         )
-                    } catch {
-                        throw .times(path, error)
                     }
                 }
             #endif
@@ -288,10 +293,8 @@
         ) throws(ISO.`21320`.`1`.Archive.Unpacking.Error<Fault>) {
             #if !os(Windows)
                 if let modified = item.modified {
-                    do throws(Kernel.File.Times.Error) {
+                    try dating(path) { () throws(Kernel.File.Times.Error) in
                         try Kernel.File.Times.set(access: modified, modification: modified, at: path.view)
-                    } catch {
-                        throw .times(path, error)
                     }
                 }
             #endif

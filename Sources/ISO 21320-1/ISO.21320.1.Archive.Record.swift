@@ -125,8 +125,7 @@ extension ISO.`21320`.`1`.Archive.Record {
     ) throws(ISO.`21320`.`1`.Archive.Error) {
         let length = path.length
         guard length <= Int(UInt16.max) else { throw .path(length: length) }
-        let metadata: ISO.`21320`.`1`.Metadata =
-            if let metadata { metadata } else { try ISO.`21320`.`1`.Archive.metadata(for: path) }
+        let metadata = metadata ?? ISO.`21320`.`1`.Archive.metadata(for: path)
         let remark = metadata.comment.utf8.count
         guard remark <= Int(UInt16.max) else { throw .comment(length: remark) }
         for field in metadata.fields
