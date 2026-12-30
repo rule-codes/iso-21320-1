@@ -65,7 +65,12 @@
         static func names(_ folder: File.Path) throws -> [String] {
             try File.Directory(folder).walk().map { entry in
                 let path = try #require(entry.validPath)
-                return String(describing: try #require(path.route(from: folder)))
+                let route = String(describing: try #require(path.route(from: folder)))
+                #if os(Windows)
+                    return route.split(separator: "\\").joined(separator: "/")
+                #else
+                    return route
+                #endif
             }.sorted()
         }
 
