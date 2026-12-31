@@ -22,7 +22,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/iso", branch: "main"),
+        .package(url: "https://github.com/rule-codes/iso-publications", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-21320", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/byte",
@@ -47,7 +47,7 @@ let package = Package(
         .target(
             name: "ISO 21320-1",
             dependencies: [
-                .product(name: "ISO", package: "iso"),
+                .product(name: "ISO", package: "iso-publications"),
                 .product(name: "ISO 21320", package: "iso-21320"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Binary", package: "binary"),
