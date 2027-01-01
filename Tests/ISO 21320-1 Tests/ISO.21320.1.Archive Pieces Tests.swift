@@ -1,3 +1,4 @@
+import Standard_Library_Extensions_Test_Support
 import Stream
 import Synchronization
 import Testing
@@ -7,10 +8,10 @@ import Testing
 enum `ISO.21320.1.Archive Pieces Tests` {}
 
 extension `ISO.21320.1.Archive Pieces Tests` {
-    @Suite(.timeLimit(.minutes(1))) struct Test {
-        @Suite(.timeLimit(.minutes(1))) struct Unit {}
-        @Suite(.timeLimit(.minutes(1))) struct `Edge Case` {}
-        @Suite(.timeLimit(.minutes(1))) struct Integration {}
+    @Suite(.hang) struct Test {
+        @Suite struct Unit {}
+        @Suite struct `Edge Case` {}
+        @Suite struct Integration {}
     }
 
     typealias Archive = ISO.`21320`.`1`.Archive

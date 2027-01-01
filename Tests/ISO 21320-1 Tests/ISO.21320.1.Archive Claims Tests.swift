@@ -1,11 +1,12 @@
 import Byte
 import Cardinal
+import Standard_Library_Extensions_Test_Support
 import Stream
 import Testing
 
 @testable import ISO_21320_1
 
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.hang)
 struct `ISO.21320.1.Archive Claims Tests` {
     typealias Archive = ISO.`21320`.`1`.Archive
 

@@ -5,6 +5,7 @@
     import Process
     import Stream
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     import ISO_21320_1
@@ -13,10 +14,10 @@
     enum `ISO.21320.1.Archive File System Tests` {}
 
     extension `ISO.21320.1.Archive File System Tests` {
-        @Suite(.timeLimit(.minutes(5))) struct Test {
-            @Suite(.timeLimit(.minutes(5))) struct Unit {}
-            @Suite(.timeLimit(.minutes(5))) struct `Edge Case` {}
-            @Suite(.timeLimit(.minutes(5))) struct Integration {}
+        @Suite(.hang) struct Test {
+            @Suite struct Unit {}
+            @Suite struct `Edge Case` {}
+            @Suite struct Integration {}
         }
 
         typealias Archive = ISO.`21320`.`1`.Archive

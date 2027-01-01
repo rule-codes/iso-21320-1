@@ -45,7 +45,7 @@
         static let empty: [UInt8] = ISO.`21320`.`1`.Archive().finalize()
 
         // CEILING: The source reads the end record into arrays of its own and keeps the closure that reads.
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `ISO.21320.1.Archive.Source.init(count:read:) opens an empty archive`() async {
             precondition(Self.empty.count == 22)
             await Self.record("ISO.`21320`.`1`.Archive.Source.init(count:read:)", expected: 4) {

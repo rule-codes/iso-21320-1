@@ -2,12 +2,13 @@
     import Byte
     import File_System
     import Stream
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     import ISO_21320_1
     import ISO_21320_1_File_System
 
-    @Suite(.timeLimit(.minutes(5)))
+    @Suite(.hang)
     struct `ISO.21320.1.Archive libzip Tests` {
         typealias Archive = ISO.`21320`.`1`.Archive
 

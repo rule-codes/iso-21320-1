@@ -4,12 +4,13 @@
     import File_System
     import File_System_Test_Support
     import Stream
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import ISO_21320_1
     @testable import ISO_21320_1_File_System
 
-    @Suite(.timeLimit(.minutes(5)))
+    @Suite(.hang)
     struct `ISO.21320.1.Archive Disk Tests` {
         typealias Tests = `ISO.21320.1.Archive File System Tests`
 
