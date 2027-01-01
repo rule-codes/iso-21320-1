@@ -33,6 +33,28 @@ extension ISO.`21320`.`1`.Archive.Directory {
         try contents.finish()
         return data
     }
+
+    public func payload(
+        of entry: ISO.`21320`.`1`.Archive.Directory.Entry,
+        limit: Cardinal = .max
+    ) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> ISO.`21320`.`1`.Archive.Payload {
+        let size = Cardinal(UInt(clamping: entry.size))
+        guard size <= limit else { throw .limit(path: entry.path, size: entry.size) }
+        let range = try local(entry).data
+        var contents = Contents(entry, in: range)
+        var piece: [Byte] = []
+        while let wanted = contents.wanted {
+            piece.removeAll(keepingCapacity: true)
+            try contents.take(Array(Self.slice(of: bytes, in: wanted)), into: &piece)
+        }
+        try contents.finish()
+        return ISO.`21320`.`1`.Archive.Payload(
+            unchecked: entry.compression,
+            checksum: entry.checksum,
+            size: size,
+            bytes: Array(Self.slice(of: bytes, in: range))
+        )
+    }
 }
 
 extension ISO.`21320`.`1`.Archive.Directory {

@@ -1,5 +1,6 @@
 import Binary
 import Byte
+import Cardinal
 import Time
 
 extension ISO.`21320`.`1`.Archive {
@@ -158,6 +159,14 @@ extension ISO.`21320`.`1`.Archive.Record {
             fields: metadata.fields
         )
         try Self.check(stated)
+    }
+
+    init(_ record: Self, holding payload: ISO.`21320`.`1`.Archive.Payload) {
+        self = record
+        self.method = payload.compression.rawValue
+        self.checksum = payload.checksum
+        self.compressed = payload.bytes.count
+        self.size = Int(clamping: payload.size)
     }
 
     var copied: Self {

@@ -54,7 +54,29 @@ extension ISO.`21320`.`1`.Archive.Writer where Destination: ~Copyable {
         }
         do throws(Destination.Failure) {
             try await place(entry.record, fields: entry.fields)
-            try await write(entry.data.map(Byte.init(bitPattern:)))
+            try await write(entry.data)
+        } catch {
+            throw .destination(error)
+        }
+        isBroken = false
+    }
+
+    public mutating func add(
+        path: ISO.`21320`.`1`.Name,
+        payload: ISO.`21320`.`1`.Archive.Payload,
+        metadata: ISO.`21320`.`1`.Metadata? = nil
+    ) async throws(ISO.`21320`.`1`.Archive.Failure<Never, Destination.Failure>) {
+        let record: ISO.`21320`.`1`.Archive.Record
+        do throws(ISO.`21320`.`1`.Archive.Error) {
+            try check()
+            let stated = try ISO.`21320`.`1`.Archive.Record(path: path, metadata: metadata)
+            record = ISO.`21320`.`1`.Archive.Record(stated, holding: payload)
+        } catch {
+            throw .archive(error)
+        }
+        do throws(Destination.Failure) {
+            try await place(record, fields: record.stated)
+            try await write(payload.bytes)
         } catch {
             throw .destination(error)
         }

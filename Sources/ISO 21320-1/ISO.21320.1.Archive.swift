@@ -35,6 +35,14 @@ extension ISO.`21320`.`1`.Archive {
         try add(path: path, data: Array(content.utf8), compression: compression, metadata: metadata)
     }
 
+    public mutating func add(
+        path: ISO.`21320`.`1`.Name,
+        payload: ISO.`21320`.`1`.Archive.Payload,
+        metadata: ISO.`21320`.`1`.Metadata? = nil
+    ) throws(ISO.`21320`.`1`.Archive.Error) {
+        entries.append(Entry(record: try Record(path: path, metadata: metadata), payload: payload))
+    }
+
     public mutating func copy(
         _ entry: ISO.`21320`.`1`.Archive.Directory.Entry,
         from directory: ISO.`21320`.`1`.Archive.Directory
@@ -47,8 +55,8 @@ extension ISO.`21320`.`1`.Archive {
         } catch {
             throw .archive(error)
         }
-        let data = ISO.`21320`.`1`.Archive.Directory.slice(of: directory.bytes, in: local.data).map(\.underlying)
-        entries.append(Entry(record: entry.record.copied, fields: local.fields, data: data))
+        let data = ISO.`21320`.`1`.Archive.Directory.slice(of: directory.bytes, in: local.data)
+        entries.append(Entry(record: entry.record.copied, fields: local.fields, data: Array(data)))
     }
 
     public mutating func annotate(_ comment: [Byte]) throws(ISO.`21320`.`1`.Archive.Error) {
@@ -62,7 +70,7 @@ extension ISO.`21320`.`1`.Archive {
         layout.records.reserveCapacity(entries.count)
         for entry in entries {
             layout.place(entry.record, fields: entry.fields, in: &output)
-            output.append(contentsOf: entry.data)
+            output.append(contentsOf: entry.data.lazy.map(\.underlying))
         }
         let start = output.count
         for record in layout.records { record.writeCentral(to: &output) }

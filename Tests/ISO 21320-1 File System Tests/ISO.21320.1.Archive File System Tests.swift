@@ -488,6 +488,26 @@
                 }
             }
 
+            @Test(.enabled(if: hasInfoZIP)) func `unzip unpacks what payloads were copied into`() async throws {
+                try await File.Directory.temporary { directory in
+                    let tree = try Tests.child(directory.path, "tree")
+                    try Tests.tree(tree)
+                    let zip = try Tests.child(directory.path, "tree.zip")
+                    try await Tests.Archive.pack(tree, into: zip)
+                    let packed = try Tests.Archive.Directory(try File.System.Read.Full.bytes(at: zip))
+                    var archive = Tests.Archive()
+                    for entry in packed.entries {
+                        let payload = try packed.payload(of: entry)
+                        try archive.add(path: entry.path, payload: payload, metadata: try entry.metadata)
+                    }
+                    let copy = try Tests.child(directory.path, "copy.zip")
+                    try File.System.Write.Streaming.write(archive.finalize().map(Byte.init(bitPattern:)), to: copy)
+                    let out = try Tests.child(directory.path, "out")
+                    try Tests.shell("unzip -q '\(copy)' -d '\(out)'")
+                    try Tests.expect(same: tree, as: out, linkTimes: false)
+                }
+            }
+
             @Test(.enabled(if: hasInfoZIP)) func `what zip packed is unpacked`() async throws {
                 try await File.Directory.temporary { directory in
                     let tree = try Tests.child(directory.path, "tree")
