@@ -200,14 +200,12 @@
             do throws(File.System.Write.Streaming.Error) { return try body() } catch { throw .write(path, error) }
         }
 
-        #if !os(Windows)
-            private func dating(
-                _ path: File.Path,
-                _ body: () throws(Kernel.File.Times.Error) -> Void
-            ) throws(ISO.`21320`.`1`.Archive.Unpacking.Error<Fault>) {
-                do throws(Kernel.File.Times.Error) { try body() } catch { throw .times(path, error) }
-            }
-        #endif
+        private func dating(
+            _ path: File.Path,
+            _ body: () throws(Kernel.File.Times.Error) -> Void
+        ) throws(ISO.`21320`.`1`.Archive.Unpacking.Error<Fault>) {
+            do throws(Kernel.File.Times.Error) { try body() } catch { throw .times(path, error) }
+        }
 
         private func makeFile(
             _ item: ISO.`21320`.`1`.Archive.Unpacking.Item,
@@ -232,13 +230,11 @@
                         try File.System.Write.Streaming.write(chunk: piece.bytes.span, to: context)
                     }
                 }
-                #if !os(Windows)
-                    if let modified = item.modified {
-                        try dating(path) { () throws(Kernel.File.Times.Error) in
-                            try Kernel.File.Times.set(access: modified, modification: modified, on: context.descriptor)
-                        }
+                if let modified = item.modified {
+                    try dating(path) { () throws(Kernel.File.Times.Error) in
+                        try Kernel.File.Times.set(access: modified, modification: modified, on: context.descriptor)
                     }
-                #endif
+                }
                 try writing(path) { () throws(File.System.Write.Streaming.Error) in
                     try File.System.Write.Streaming.commit(context)
                 }
@@ -272,31 +268,27 @@
             } catch {
                 throw .symbolicLink(path, error)
             }
-            #if !os(Windows)
-                if let modified = item.modified {
-                    try dating(path) { () throws(Kernel.File.Times.Error) in
-                        try Kernel.File.Times.set(
-                            access: modified,
-                            modification: modified,
-                            at: path.view,
-                            symbolicLink: .unfollowed
-                        )
-                    }
+            if let modified = item.modified {
+                try dating(path) { () throws(Kernel.File.Times.Error) in
+                    try Kernel.File.Times.set(
+                        access: modified,
+                        modification: modified,
+                        at: path.view,
+                        symbolicLink: .unfollowed
+                    )
                 }
-            #endif
+            }
         }
 
         private func settle(
             _ item: ISO.`21320`.`1`.Archive.Unpacking.Item,
             at path: File.Path
         ) throws(ISO.`21320`.`1`.Archive.Unpacking.Error<Fault>) {
-            #if !os(Windows)
-                if let modified = item.modified {
-                    try dating(path) { () throws(Kernel.File.Times.Error) in
-                        try Kernel.File.Times.set(access: modified, modification: modified, at: path.view)
-                    }
+            if let modified = item.modified {
+                try dating(path) { () throws(Kernel.File.Times.Error) in
+                    try Kernel.File.Times.set(access: modified, modification: modified, at: path.view)
                 }
-            #endif
+            }
             try permit(item, at: path)
         }
     }

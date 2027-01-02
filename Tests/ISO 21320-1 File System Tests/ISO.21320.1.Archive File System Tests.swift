@@ -403,7 +403,12 @@
                 let zip = try Tests.child(directory.path, "a.zip")
                 try File.System.Write.Streaming.write(archive.finalize().map(Byte.init(bitPattern:)), to: zip)
                 try await Tests.Archive.unpack(zip, into: out)
-                #expect(try Tests.info(Tests.child(out, "s")).permissions.rawValue == 0o755)
+                let permissions = try Tests.info(Tests.child(out, "s")).permissions
+                #if os(Windows)
+                    #expect(permissions.rawValue == 0o644)
+                #else
+                    #expect(permissions.rawValue == 0o755)
+                #endif
             }
         }
 
