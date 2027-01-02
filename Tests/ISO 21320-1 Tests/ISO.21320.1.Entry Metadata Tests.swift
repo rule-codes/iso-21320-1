@@ -17,7 +17,7 @@ extension `ISO.21320.1.Entry Metadata Tests` {
     static let noon = (date: UInt16(0x5865), time: UInt16(0x6CB5))
 
     static func bytes(_ text: String) -> [Byte] {
-        text.utf8.map(Byte.init(bitPattern:))
+        [Byte](utf8: text)
     }
 
     static func byte(_ value: UInt8) -> Byte { Byte(bitPattern: value) }
@@ -133,7 +133,7 @@ extension `ISO.21320.1.Entry Metadata Tests`.Test.Unit {
         )
         var output: [UInt8] = []
         record.writeCentral(to: &output)
-        var rest = output.map(Byte.init(bitPattern:))[...]
+        var rest = [Byte](bitPatterns: output)[...]
         let read = try Tests.Directory.record(in: &rest)
         #expect(read == record)
         #expect(rest.isEmpty)
@@ -145,7 +145,7 @@ extension `ISO.21320.1.Entry Metadata Tests`.Test.Unit {
         var output: [UInt8] = []
         end.write(comment: [], to: &output)
         #expect(output.count == 56 + 20 + 22)
-        let bytes = output.map(Byte.init(bitPattern:))
+        let bytes = [Byte](bitPatterns: output)
         var listing = Tests.Directory.Listing(count: 5_000_000_200 + bytes.count)
         try listing.take(bytes)
         #expect(listing.wanted == 5_000_000_200..<5_000_000_256)

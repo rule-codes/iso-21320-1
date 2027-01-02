@@ -64,7 +64,7 @@
             } catch {
                 second = bytes.count
             }
-            let source = try await Archive.Source<Fault>(count: Cardinal(UInt(bytes.count))) { position, output throws(Fault) in
+            let source = try await Archive.Source<Fault>(count: Cardinal(counting: bytes)) { position, output throws(Fault) in
                 if position > 30 && position < second {
                     do { try change() } catch { throw .refused }
                 }
@@ -270,14 +270,14 @@
                 ).writeCentral(to: &output)
             }
             Archive.End(count: 3, size: output.count, offset: 0).write(comment: [], to: &output)
-            let bytes = output.map(Byte.init(bitPattern:))
+            let bytes = [Byte](bitPatterns: output)
             try await File.Directory.temporary { directory in
                 let out = try Tests.child(directory.path, "out")
-                let limits = { (size: Cardinal) in Archive.Unpacking.Limits(size: size, ratio: Cardinal(UInt.max), exempt: Cardinal(UInt.max)) }
+                let limits = { (size: Cardinal) in Archive.Unpacking.Limits(size: size, ratio: Cardinal.max, exempt: Cardinal.max) }
 
                 #expect(try await Self.unpacked(bytes, into: out, options: .init(limits: limits(Cardinal(UInt.max - 1)))) == "size")
                 #expect(!File.System.Stat.exists(at: out))
-                #expect(try await Self.unpacked(bytes, into: out, options: .init(limits: limits(Cardinal(UInt.max)))) == "archive")
+                #expect(try await Self.unpacked(bytes, into: out, options: .init(limits: limits(Cardinal.max))) == "archive")
             }
         }
 
@@ -451,7 +451,7 @@
         @Test func `a folder folds case where a name is found in the other case`() async throws {
             try await File.Directory.temporary { directory in
                 let bytes = try Self.bytes([Self.entry("a")])
-                let source = try await Archive.Source<Fault>(count: Cardinal(UInt(bytes.count))) { position, output throws(Fault) in
+                let source = try await Archive.Source<Fault>(count: Cardinal(counting: bytes)) { position, output throws(Fault) in
                     for byte in bytes.dropFirst(position).prefix(output.freeCapacity) { output.append(byte) }
                 }
                 try Tests.shell("mkdir '\(directory.path)/PROBE-A'")

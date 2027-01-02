@@ -51,7 +51,7 @@ extension ISO.`21320`.`1`.Archive.Record {
         for field in fields {
             extra.append(little: field.identifier)
             extra.append(little: UInt16(truncatingIfNeeded: field.bytes.count))
-            extra.append(contentsOf: field.bytes.lazy.map(\.underlying))
+            extra.append(contentsOf: field.bytes.lazy.map({ $0.underlying }))
         }
         return extra
     }
@@ -62,7 +62,7 @@ extension ISO.`21320`.`1`.Archive.Record {
         bytes.append(little: modified)
         let timestamp = ISO.`21320`.`1`.Field(
             identifier: ISO.`21320`.`1`.Field.timestamp,
-            bytes: bytes.map(Byte.init(bitPattern:))
+            bytes: [Byte](bitPatterns: bytes)
         )
         return [timestamp] + fields
     }
@@ -88,7 +88,7 @@ extension ISO.`21320`.`1`.Archive.Record {
         output.append(little: wide ? .max : UInt32(clamping: size))
         output.append(little: UInt16(clamping: name.count))
         output.append(little: UInt16(clamping: extra.count))
-        output.append(contentsOf: name.lazy.map(\.underlying))
+        output.append(contentsOf: name.lazy.map({ $0.underlying }))
         output.append(contentsOf: extra)
     }
 
@@ -112,9 +112,9 @@ extension ISO.`21320`.`1`.Archive.Record {
         output.append(little: hints)
         output.append(little: attributes)
         output.append(little: UInt32(clamping: offset))
-        output.append(contentsOf: name.lazy.map(\.underlying))
+        output.append(contentsOf: name.lazy.map({ $0.underlying }))
         output.append(contentsOf: extra)
-        output.append(contentsOf: comment.lazy.map(\.underlying))
+        output.append(contentsOf: comment.lazy.map({ $0.underlying }))
     }
 }
 
@@ -153,8 +153,8 @@ extension ISO.`21320`.`1`.Archive.Record {
             hints: 0,
             // SOURCE: PKWARE APPNOTE 4.4.15: 0x10 is the MS-DOS directory bit, the high half is Info-ZIP's Unix mode.
             attributes: (path.namesDirectory ? 0x10 : 0) | UInt32(metadata.mode?.rawValue ?? 0) << 16,
-            name: path.utf8.map(Byte.init(bitPattern:)),
-            comment: metadata.comment.utf8.map(Byte.init(bitPattern:)),
+            name: [Byte](bitPatterns: path.utf8),
+            comment: [Byte](bitPatterns: metadata.comment.utf8),
             modified: modified,
             fields: metadata.fields
         )

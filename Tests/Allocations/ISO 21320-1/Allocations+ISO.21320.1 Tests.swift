@@ -47,7 +47,7 @@
         //   content where that is not smaller.
         @Test
         func `ISO.21320.1.Archive.Payload.init(compressing:compression:) compresses content`() {
-            let content = ([1, 2, 3] as [UInt8]).map(Byte.init(bitPattern:))
+            let content = [Byte](bitPatterns: [1, 2, 3])
             Self.record("ISO.`21320`.`1`.Archive.Payload.init(compressing:compression:)", expected: 7) {
                 Benchmark.consume(ISO.`21320`.`1`.Archive.Payload(compressing: content))
             }
@@ -57,7 +57,7 @@
         @Test
         func `ISO.21320.1.Archive.add(path:payload:metadata:) stores the entry`() {
             let payload = ISO.`21320`.`1`.Archive.Payload(
-                compressing: ([1, 2, 3] as [UInt8]).map(Byte.init(bitPattern:)),
+                compressing: [Byte](bitPatterns: [1, 2, 3]),
                 compression: .disabled
             )
             let path: ISO.`21320`.`1`.Name = "a"
@@ -75,7 +75,7 @@
         @Test
         func `ISO.21320.1.Archive.Writer.add(path:payload:metadata:) writes the entry`() async {
             let payload = ISO.`21320`.`1`.Archive.Payload(
-                compressing: ([1, 2, 3] as [UInt8]).map(Byte.init(bitPattern:)),
+                compressing: [Byte](bitPatterns: [1, 2, 3]),
                 compression: .disabled
             )
             let path: ISO.`21320`.`1`.Name = "a"

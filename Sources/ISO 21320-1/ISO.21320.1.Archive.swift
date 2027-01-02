@@ -70,11 +70,11 @@ extension ISO.`21320`.`1`.Archive {
         layout.records.reserveCapacity(entries.count)
         for entry in entries {
             layout.place(entry.record, fields: entry.fields, in: &output)
-            output.append(contentsOf: entry.data.lazy.map(\.underlying))
+            output.append(contentsOf: entry.data.lazy.map({ $0.underlying }))
         }
         let start = output.count
         for record in layout.records { record.writeCentral(to: &output) }
-        layout.end(size: output.count - start).write(comment: comment.map(\.underlying), to: &output)
+        layout.end(size: output.count - start).write(comment: comment.map({ $0.underlying }), to: &output)
         return output
     }
 

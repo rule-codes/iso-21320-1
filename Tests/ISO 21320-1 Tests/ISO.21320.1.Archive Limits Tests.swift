@@ -30,7 +30,7 @@ extension `ISO.21320.1.Archive Limits Tests` {
                 try archive.annotate(Array(repeating: Byte(bitPattern: 0), count: 65_536))
             }
             #expect(throws: ISO.`21320`.`1`.Archive.Error.signature) {
-                try archive.annotate([0x50, 0x4B, 0x05, 0x06].map { Byte(bitPattern: $0) })
+                try archive.annotate([Byte](bitPatterns: [0x50, 0x4B, 0x05, 0x06]))
             }
         }
     }

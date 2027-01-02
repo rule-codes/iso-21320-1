@@ -92,7 +92,7 @@ struct `ISO.21320.1.Archive Damage Tests` {
 
     @Test
     func `a directory with bytes after its last entry is read, and one with a cut extra field is not`() async throws {
-        let field = ISO.`21320`.`1`.Field(identifier: 0x7777, bytes: [1, 2].map(Byte.init(bitPattern:)))
+        let field = ISO.`21320`.`1`.Field(identifier: 0x7777, bytes: [Byte](bitPatterns: [1, 2]))
         var archive = Archive()
         try archive.add(
             path: "a",
@@ -184,7 +184,7 @@ struct `ISO.21320.1.Archive Damage Tests` {
         record.offset = 0
         record.writeCentral(to: &output)
         Archive.End(count: 1, size: output.count - start, offset: start).write(comment: [], to: &output)
-        let bytes = output.map(Byte.init(bitPattern:))
+        let bytes = [Byte](bitPatterns: output)
         let directory = try Archive.Directory(bytes)
         let entry = try #require(directory.entries.first)
         var archive = Archive()
@@ -275,7 +275,7 @@ struct `ISO.21320.1.Archive Damage Tests` {
             offset: 0,
             hints: 0,
             attributes: attributes,
-            name: name.utf8.map(Byte.init(bitPattern:)),
+            name: [Byte](utf8: name),
             comment: [],
             modified: nil,
             fields: fields
@@ -293,12 +293,12 @@ struct `ISO.21320.1.Archive Damage Tests` {
         record.writeCentral(to: &output)
         Archive.End(count: 1, size: output.count - start, offset: start).write(comment: [], to: &output)
 
-        try await Self.check(output.map(Byte.init(bitPattern:)), fails: .deflate(.unexpectedEndOfInput))
+        try await Self.check([Byte](bitPatterns: output), fails: .deflate(.unexpectedEndOfInput))
     }
 
     @Test
     func `a copied entry keeps the fields of its local header and states 64-bit sizes once`() throws {
-        let own = ISO.`21320`.`1`.Field(identifier: 0x7777, bytes: [1, 2, 3].map(Byte.init(bitPattern:)))
+        let own = ISO.`21320`.`1`.Field(identifier: 0x7777, bytes: [Byte](bitPatterns: [1, 2, 3]))
         var record = try Self.record("a", [0x78])
         record.flags = Archive.Record.deferred
         var output: [UInt8] = []
@@ -307,7 +307,7 @@ struct `ISO.21320.1.Archive Damage Tests` {
         let start = output.count
         record.writeCentral(to: &output)
         Archive.End(count: 1, size: output.count - start, offset: start).write(comment: [], to: &output)
-        let bytes = output.map(Byte.init(bitPattern:))
+        let bytes = [Byte](bitPatterns: output)
         let directory = try Archive.Directory(bytes)
         var archive = Archive()
         try archive.copy(directory.entries[0], from: directory)
@@ -320,7 +320,7 @@ struct `ISO.21320.1.Archive Damage Tests` {
 
     @Test
     func `a number is read inside the bytes alone`() {
-        let bytes = [1, 2, 3].map(Byte.init(bitPattern:))
+        let bytes = [Byte](bitPatterns: [1, 2, 3])
 
         #expect([-1, 0, 1, 2, .max].map { Archive.Directory.integer(in: bytes, at: $0) as UInt16? } == [nil, 0x0201, 0x0302, nil, nil])
     }
@@ -390,7 +390,7 @@ struct `ISO.21320.1.Archive Damage Tests` {
         let start = output.count
         record.writeCentral(to: &output)
         Archive.End(count: 1, size: output.count - start, offset: start).write(comment: [], to: &output)
-        return output.map(Byte.init(bitPattern:))
+        return [Byte](bitPatterns: output)
     }
 
     @Test
@@ -461,7 +461,7 @@ struct `ISO.21320.1.Archive Damage Tests` {
     func `a directory entry one byte short is refused, and a whole one is taken with all its bytes`() throws {
         var output: [UInt8] = []
         try Self.record("a", [0x78]).writeCentral(to: &output)
-        var whole = output.map(Byte.init(bitPattern:))[...]
+        var whole = [Byte](bitPatterns: output)[...]
         var short = whole.dropLast()
 
         #expect(throws: Archive.Directory.Error.truncated) { try Archive.Directory.record(in: &short) }

@@ -18,7 +18,7 @@ struct `ISO.21320.1.Archive.Payload Tests` {
     }
 
     static func bytes(_ text: String) -> [Byte] {
-        text.utf8.map(Byte.init(bitPattern:))
+        [Byte](utf8: text)
     }
 
     static let text = bytes(String(repeating: "deflate me ", count: 2_000))

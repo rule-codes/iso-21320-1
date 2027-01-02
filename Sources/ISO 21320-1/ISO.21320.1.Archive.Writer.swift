@@ -198,15 +198,15 @@ extension ISO.`21320`.`1`.Archive.Writer where Destination: ~Copyable {
             record.writeCentral(to: &output)
             size &+= output.count - start
             guard output.count >= Self.piece else { continue }
-            let bytes = output.map(Byte.init(bitPattern:))
+            let bytes = [Byte](bitPatterns: output)
             output.removeAll(keepingCapacity: true)
             do throws(Destination.Failure) { try await destination.write(bytes.span) } catch {
                 await destination.close()
                 throw .destination(error)
             }
         }
-        layout.end(size: size).write(comment: comment.map(\.underlying), to: &output)
-        let bytes = output.map(Byte.init(bitPattern:))
+        layout.end(size: size).write(comment: comment.map({ $0.underlying }), to: &output)
+        let bytes = [Byte](bitPatterns: output)
         do throws(Destination.Failure) { try await destination.finish(bytes.span, ()) } catch { throw .destination(error) }
     }
 
@@ -231,7 +231,7 @@ extension ISO.`21320`.`1`.Archive.Writer where Destination: ~Copyable {
         isBroken = true
         var header: [UInt8] = []
         layout.place(record, fields: fields, in: &header)
-        try await write(header.map(Byte.init(bitPattern:)))
+        try await write([Byte](bitPatterns: header))
     }
 
     mutating func open(
@@ -241,13 +241,13 @@ extension ISO.`21320`.`1`.Archive.Writer where Destination: ~Copyable {
         isBroken = true
         var header: [UInt8] = []
         let record = layout.open(record, fields: fields, in: &header)
-        try await write(header.map(Byte.init(bitPattern:)))
+        try await write([Byte](bitPatterns: header))
         return record
     }
 
     mutating func describe(_ record: ISO.`21320`.`1`.Archive.Record) async throws(Destination.Failure) {
         var descriptor: [UInt8] = []
         layout.complete(record, in: &descriptor)
-        try await write(descriptor.map(Byte.init(bitPattern:)))
+        try await write([Byte](bitPatterns: descriptor))
     }
 }

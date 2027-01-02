@@ -21,11 +21,11 @@ extension ISO.`21320`.`1`.Archive {
             size: Cardinal,
             bytes: [Byte]
         ) throws(ISO.`21320`.`1`.Archive.Payload.Error) {
-            let length = Cardinal(UInt(bytes.count))
+            let length = Cardinal(counting: bytes)
             switch compression {
             case .stored:
                 guard size == length else { throw .size(stated: size, length: length) }
-                let found = CRC<UInt32>.checksum(bytes.lazy.map(\.underlying), .v42)
+                let found = CRC<UInt32>.checksum(bytes.lazy.map({ $0.underlying }), .v42)
                 guard checksum == found else { throw .checksum(stated: checksum, found: found) }
 
             case .deflate:
@@ -69,8 +69,8 @@ extension ISO.`21320`.`1`.Archive.Payload {
         // SOURCE: PKWARE APPNOTE 4.4.7, the CRC-32 of the uncompressed data.
         self.init(
             unchecked: method,
-            checksum: CRC<UInt32>.checksum(content.lazy.map(\.underlying), .v42),
-            size: Cardinal(UInt(content.count)),
+            checksum: CRC<UInt32>.checksum(content.lazy.map({ $0.underlying }), .v42),
+            size: Cardinal(counting: content),
             bytes: bytes ?? Array(content)
         )
     }

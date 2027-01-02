@@ -18,7 +18,7 @@ extension `ISO.21320.1.Archive Pieces Tests` {
 
     typealias Failure = Archive.Failure<Fault, Fault>
 
-    static func bytes(_ text: String) -> [Byte] { text.utf8.map(Byte.init(bitPattern:)) }
+    static func bytes(_ text: String) -> [Byte] { [Byte](utf8: text) }
 
     static let noise: [Byte] = (0..<200_000).map { Byte(bitPattern: UInt8(truncatingIfNeeded: ($0 &* 2_654_435_761) >> 13)) }
 
@@ -27,7 +27,7 @@ extension `ISO.21320.1.Archive Pieces Tests` {
         piece: Int = .max,
         trace: Trace = Trace()
     ) async throws -> Archive.Source<Fault> {
-        try await Archive.Source(count: Cardinal(UInt(bytes.count))) { position, output throws(Fault) in
+        try await Archive.Source(count: Cardinal(counting: bytes)) { position, output throws(Fault) in
             let count = min(piece, output.freeCapacity, bytes.count - position)
             for index in position..<position + count { output.append(bytes[index]) }
             trace.state.withLock { $0.reads.append(position..<position + count) }
@@ -280,7 +280,7 @@ extension `ISO.21320.1.Archive Pieces Tests`.Test.`Edge Case` {
 
     @Test func `a source that fails while an entry is copied is a typed error`() async throws {
         let bytes = try Tests.three()
-        let source = try await Tests.Archive.Source(count: Cardinal(UInt(bytes.count))) { position, output throws(Fault) in
+        let source = try await Tests.Archive.Source(count: Cardinal(counting: bytes)) { position, output throws(Fault) in
             guard position > 0 else { throw .refused }
             for index in position..<position + min(output.freeCapacity, bytes.count - position) { output.append(bytes[index]) }
         }

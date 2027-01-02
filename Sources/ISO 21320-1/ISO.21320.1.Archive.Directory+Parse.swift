@@ -187,7 +187,7 @@ extension ISO.`21320`.`1`.Archive.Directory {
 
     // SOURCE: PKWARE APPNOTE appendix D departed from: unflagged names are read as UTF-8, not code page 437.
     static func text(_ bytes: [Byte]) throws(ISO.`21320`.`1`.Archive.Directory.Error) -> String {
-        guard let text = String(validating: bytes.lazy.map(\.underlying), as: UTF8.self) else {
+        guard let text = String(validating: bytes.lazy.map({ $0.underlying }), as: UTF8.self) else {
             throw .name(bytes)
         }
         return text
