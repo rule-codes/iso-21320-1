@@ -39,7 +39,7 @@
                     } catch {
                         throw .link(item.path, error)
                     }
-                    try await add(data: Array(Swift.String(target).utf8), as: name, metadata: metadata)
+                    try await add(data: Array(target.portable.utf8), as: name, metadata: metadata)
 
                 default:
                     try await add(data: [], as: name, metadata: metadata)

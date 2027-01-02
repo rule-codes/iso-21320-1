@@ -52,7 +52,7 @@
         }
 
         static func write(_ text: String, to path: File.Path) throws {
-            try File.System.Write.Streaming.write(text.utf8.map(Byte.init(bitPattern:)), to: path)
+            try File.System.Write.Streaming.write([Byte](utf8: text), to: path)
         }
 
         static func text(_ path: File.Path) throws -> String {
@@ -363,8 +363,12 @@
                 let out = try Tests.child(directory.path, "out")
                 try await Tests.Archive.unpack(zip, into: out, options: .init(links: .anywhere))
                 let target = try File.System.Link.Read.Target.target(of: Tests.child(out, "up"))
-                #expect(String(describing: target) == "../elsewhere")
+                #expect(target.portable == "../elsewhere")
                 #expect(try Tests.names(directory.path) == ["a.zip", "out", "out/up"])
+
+                let again = try Tests.child(directory.path, "again.zip")
+                try await Tests.Archive.pack(out, into: again)
+                #expect(try Tests.text(again).contains("../elsewhere"))
             }
         }
 
